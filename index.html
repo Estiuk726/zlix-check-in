@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tour check-in</title>
+<meta name="claude:search" content="A phone check-in list for a tour operator. It reads GetYourGuide booking emails from the viewer's Gmail and lists each day's guests under their tour, every tour in its own colour, with party size and public transport tickets. The guide checks guests in, marks no-shows and tickets handed over. Rounded white cards under solid colour bands. Also a guest list, attendance or roll call app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#1b4f9c">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="w">
+<div class="bar"><span class="brand">Zlix Tours check-in</span><button id="bRef" aria-label="Refresh bookings"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button><button id="bOut" aria-label="Sign out" hidden><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg></button></div>
+<nav class="days" id="days" aria-label="Choose a day"></nav>
+<div class="sum"><h1 id="title">Loading</h1><p id="state" role="status">Opening your bookings</p></div>
+</header>
+<main class="w"><div id="alert"></div><div class="chips" id="chips" hidden></div><div id="list"></div>
+<div class="foot" id="foot"><button id="bAdd">Add a guest</button><button id="bCopy">Copy the list</button></div>
+<details id="gone" hidden><summary></summary><ul></ul></details></main>
+<dialog id="dlg" aria-labelledby="dT"><form id="f"><h2 id="dT">Add a guest</h2>
+<label>Name<input id="fName" required autocomplete="off"></label>
+<label>Tour<select id="fTour"></select></label>
+<div class="two"><label>People<input id="fN" type="number" inputmode="numeric" min="1" max="30" value="1" required></label><label>Start time<input id="fTime" type="time" value="10:00" required></label></div>
+<label>Transport<select id="fT"><option value="0">Without public transport</option><option value="1">With public transport</option></select></label>
+<label>Phone, optional<input id="fP" type="tel" autocomplete="off"></label>
+<div class="two"><button type="button" id="fX">Cancel</button><button class="solid">Add guest</button></div></form></dialog>
+<script src="config.js"></script><script src="parse.js"></script><script src="source.js"></script><script src="app.js"></script>
+</body></html>
