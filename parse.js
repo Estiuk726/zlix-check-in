@@ -19,6 +19,8 @@ const GYG=(()=>{
     e.transport=ex.filter(x=>/^with\b.*transport/i.test(x.l)).reduce((s,x)=>s+x.n,0);
     e.extras=ex.filter(x=>!/transport/i.test(x.l)).map(x=>x.n+' × '+x.l);
     const c=line('Main customer');e.name=c.split(/\s+\S+@/)[0].trim();e.phone=(c.match(/Phone:\s*(\+?[\d ()-]{6,})/)||[])[1]?.trim()||'';e.lang=(c.match(/Language:\s*(.+)$/)||[])[1]||'';
+    const pr=(m.plaintextBody||'').match(/Price\s*[|*]*\s*€\s*([\d.,]+)/),lk=(m.plaintextBody||'').match(/\[Open booking\]\((https:\/\/[^)\s]+)\)/);
+    e.price=pr?+pr[1].replace(/,/g,''):null;e.link=lk?lk[1]:'';e.email=(c.match(/\S+@reply\.getyourguide\.com/)||[])[0]||'';e.tourLang=line('Tour language').replace(/\*/g,'').trim();
     const tour=(t.match(/\|\s*\|\s*([^|\n]+?)\s*\|\s*\n+\s*\|\s*\|\s*Reference number/)||[])[1]||'Tour',h=(tour.length-1)/2;
     e.tour=tour.slice(0,h)===tour.slice(h+1)?tour.slice(0,h):tour;
     return e}

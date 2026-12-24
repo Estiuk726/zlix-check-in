@@ -29,5 +29,6 @@ Edit the `TOURS` list at the top of `app.js`.
 ## Files
 
 - `parse.js` turns the emails into a guest list. Check it with `node test.js`.
-- `source.js` reads Gmail.
+- `source.js` reads Gmail, including messages guests sent.
+- `phone.js` is libphonenumber-js (MIT), used to work out a guest's country from their phone number.
 - `app.js`, `style.css` and `index.html` are the page.

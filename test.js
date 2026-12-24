@@ -13,4 +13,5 @@ r=G.build([b,move],'2027-01-06');assert.strictEqual(r.guests[0].time,'10:00');
 assert.deepStrictEqual(G.missing([move],'2027-01-06'),['GYGBBBBBB2']);
 // Emails from before autumn 2026 have no comma after the year
 assert.strictEqual(G.one(book('GYGCCCCCC3','January 5, 2027 1:00 PM','*1 x* Adult (Age 0 - 99)','2027-01-01T10:00Z')).time,'13:00');
+assert.strictEqual(G.one({...a,plaintextBody:a.plaintextBody+'\n\n| | Tour language English (Live tour guide) |\n\n| | Price € 39.20 |\n\n[Open booking](https://example.com/b)'}).price,39.2);
 console.log('All checks passed');

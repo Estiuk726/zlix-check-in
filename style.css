@@ -42,4 +42,7 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 dialog{border:0;border-radius:20px;padding:20px;width:min(440px,calc(100% - 24px));background:var(--card);color:var(--ink)}dialog::backdrop{background:#0009}dialog form{display:grid;gap:12px}dialog h2{font-size:24px}
 label{font-size:14px;font-weight:700;display:grid;gap:4px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 details{padding-bottom:16px}summary{min-height:44px;font-weight:700;cursor:pointer}details li{margin:4px 0}
+.sum #from{color:var(--ink);font-weight:600;font-size:15px;white-space:pre-wrap;margin-top:8px}.g .top .land{color:var(--ink);font-weight:700;font-size:16px}
+.say{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:15px;overflow-wrap:anywhere;white-space:pre-line}.say small{display:block;color:var(--dim);font-size:13px}.say div+div{margin-top:10px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:14px 0 4px;font-size:15px}dt{color:var(--dim)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
