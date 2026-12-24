@@ -1,7 +1,7 @@
 // Turns GetYourGuide supplier emails into one day's guest list.
 const GYG=(()=>{
   const MON='January February March April May June July August September October November December'.split(' ');
-  const DT=/([A-Z][a-z]+) (\d{1,2}), (\d{4})(?:,| at) (\d{1,2}):(\d{2})\s*([AP]M)/g;
+  const DT=/([A-Z][a-z]+) (\d{1,2}), (\d{4})(?:,| at)? (\d{1,2}):(\d{2})\s*([AP]M)/g;
   const p2=n=>String(n).padStart(2,'0');
   const dates=s=>[...s.matchAll(DT)].map(m=>({day:m[3]+'-'+p2(MON.indexOf(m[1])+1)+'-'+p2(m[2]),time:p2(m[4]%12+(m[6]==='PM'?12:0))+':'+m[5]}));
   function one(m){

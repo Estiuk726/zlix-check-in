@@ -11,4 +11,6 @@ assert.deepStrictEqual(r.guests.map(g=>[g.time,g.n,g.transport,g.tour,g.name]),[
 r=G.build([a,b,move,cancel],'2027-01-05');assert.strictEqual(r.guests.length,0);assert.strictEqual(r.gone.length,2);
 r=G.build([b,move],'2027-01-06');assert.strictEqual(r.guests[0].time,'10:00');
 assert.deepStrictEqual(G.missing([move],'2027-01-06'),['GYGBBBBBB2']);
+// Emails from before autumn 2026 have no comma after the year
+assert.strictEqual(G.one(book('GYGCCCCCC3','January 5, 2027 1:00 PM','*1 x* Adult (Age 0 - 99)','2027-01-01T10:00Z')).time,'13:00');
 console.log('All checks passed');
