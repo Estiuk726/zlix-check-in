@@ -44,4 +44,5 @@ Edit the `TOURS` list at the top of `core.js`.
 - `data.js` builds the booking history used by Monthly and All time.
 - `checkin.js`, `monthly.js` and `alltime.js` are the three pages. `main.js` switches between them and keeps them up to date.
 - `base.js` is empty on purpose, so no booking data is published here.
+- `bump.js` stamps a new version on the page. Run `node bump.js` before each commit so phones pick up changes at once.
 - `phone.js` is libphonenumber-js (MIT), used to work out a guest's country from their phone number.

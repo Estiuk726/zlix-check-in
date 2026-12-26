@@ -20,3 +20,8 @@ else{begin();if(Source.clientId())Source.loadGis().catch(()=>{})}
 let last=Date.now();
 setInterval(()=>{if(!document.hidden){Checkin.tick();if(Date.now()-last>3e5&&Source.signedIn()){last=Date.now();Data.sync()}}},45e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-Checkin.at>3e4)Checkin.tick()});
+// A newer version online? Load it. Checked when the page opens and when you come back to it.
+const VERSION=(document.querySelector('meta[name=version]')||{}).content;
+async function update(){if(Source.inClaude||!VERSION)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),v=(t.match(/name="version" content="(\w+)"/)||[])[1];
+  if(v&&v!==VERSION&&sessionStorage.getItem('tried')!==v&&!document.querySelector('dialog[open]')&&!/^(INPUT|SELECT)$/.test(document.activeElement.tagName)){sessionStorage.setItem('tried',v);location.reload()}}catch{}}
+update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
