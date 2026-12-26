@@ -30,7 +30,7 @@ The first visit reads all your older booking emails once. After that it only loo
 
 ## Transport tickets
 
-For guests who paid for transport, tap **Handed over** when you give the ticket, or **Buys own** if they get it themselves. The ticket counter at the top follows.
+For guests who booked transport with you, tap **Handed over** when you give the ticket. For guests who didn't, tap **Manages own ticket** once you've told them. The counter at the top shows the tickets you still need to hand out.
 
 ## Change a tour's colour or name
 
