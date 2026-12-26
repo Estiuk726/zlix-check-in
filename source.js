@@ -74,12 +74,12 @@ const Source=(()=>{
   const lists=async()=>{const[all,gone]=await Promise.all([list(ALL),list('(subject:canceled OR subject:cancelled)')]);return{all,gone:new Set(gone)}};
   const monthIds=async m=>{const n=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate(),D=Array.from({length:n},(_,i)=>'"'+GYG.MON[+m.slice(5,7)-1]+' '+(i+1)+', '+m.slice(0,4)+'"');return[...new Set((await Promise.all([D.slice(0,16),D.slice(16)].map(x=>list(ALL+' {'+x.join(' ')+'}')))).flat())]};
   const event=async(id,brief)=>GYG.one((bodies.get(id)||await api.get(id,false,true,brief))[0]);
-  // Monthly invoices, payments and refund cases, from the emails' short previews
+  // Monthly invoices and payments, from the emails' short previews
   async function money(){await api.ready();const f=async q=>{const p=await retry(()=>api.search(q));return p.threads.every(t=>t.msgs)?p.threads.flatMap(t=>t.msgs):(await pool(p.ids,id=>api.get(id,false,false,true))).flat()};
-    const[a,b,c]=await Promise.all([f(FROM+'subject:"Your invoice is ready"'),f(FROM+'subject:"Your payment is confirmed"'),f('from:customer.care@getyourguide.com subject:"Refund request"')]);
+    const[a,b]=await Promise.all([f(FROM+'subject:"Your invoice is ready"'),f(FROM+'subject:"Your payment is confirmed"')]);
     const eur=m=>+(((m.snippet||'').match(/Amount\s+([\d.,]+)\s*EUR/)||[])[1]||'').replace(/,/g,''),at=m=>Date.parse(m.date)||+m.internalDate;
     return{inv:a.flatMap(m=>{const x=(m.snippet||'').match(/Period\s+\d+\s+([A-Z][a-z]+)/),i=x?GYG.MON.indexOf(x[1]):-1,d=new Date(at(m));return eur(m)&&i>=0?[{m:(d.getUTCFullYear()-(i>d.getUTCMonth()?1:0))+'-'+String(i+1).padStart(2,'0'),eur:eur(m)}]:[]}),
-      paid:b.filter(eur).map(m=>({at:at(m),eur:eur(m)})),cases:[...new Set(c.map(m=>((m.subject||'').match(/GYG[A-Z0-9]{6,}/)||[])[0]).filter(Boolean))]}}
+      paid:b.filter(eur).map(m=>({at:at(m),eur:eur(m)}))}}
   const clientId=()=>CONFIG.googleClientId||store(L,'clientId')||'';
   let gis;const loadGis=()=>gis||(gis=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{gis=null;no({code:'net'})};document.head.append(s)}));
   const signIn=()=>loadGis().then(()=>new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:clientId(),scope:SCOPE,prompt:'',

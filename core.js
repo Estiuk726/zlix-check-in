@@ -32,7 +32,7 @@ const dm=(t,p={})=>{const s=document.createElementNS('http://www.w3.org/2000/svg
 const ring=(num,n,color,on)=>{const c=2*Math.PI*21;return'<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="none" stroke="#25282e" stroke-width="2.6"/>'+(n?'<circle cx="23" cy="23" r="21" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="'+c*Math.min(1,n/20)+' '+c+'" transform="rotate(-90 23 23)"/>':'')+(on?'<circle cx="23" cy="23" r="16.5" fill="#fff"/>':'')+'<text x="23" y="28.3">'+num+'</text></svg>'};
 
 // Money. Prices are in euro; GetYourGuide keeps 30%.
-const RATE0=366.98,TAKA0=133.77,SET0={goal:1e6,rate:RATE0,taka:TAKA0,demand:1,extra:0,big:false,win:{}};
+const RATE0=366.98,TAKA0=133.77,SET0={goal:1e6,rate:RATE0,taka:TAKA0,demand:1,extra:0,big:false};
 const set={...SET0,...(ls.get('controls2')||{})},net=p=>p*(1-FEE)*set.rate,r3=n=>Math.round(n/1000)*1000;
 const ft=n=>Math.abs(r3(n)).toLocaleString('en-US')+' Ft',tk=n=>'৳'+(Math.round(n/set.rate*set.taka/1000)*1000).toLocaleString('en-IN'),kk=n=>n>=1e6?(n/1e6).toFixed(n%1e6?2:0)+'M':Math.round(n/1e3)+'k',short=v=>r3(v)>=1e6?(Math.floor(r3(v)/1e4)/100).toFixed(2)+'M':r3(v)?Math.round(v/1e3)+'K':'0';
 

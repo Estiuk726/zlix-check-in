@@ -1,6 +1,6 @@
 // Every booking ever, built from the emails: day, time, price and guests, but no names. Saved on the device, and in the page's own storage inside Claude.
 const Data=(()=>{
-  const seeded=new Set(BASE.map(x=>x[0])),blank=()=>({v:1,ev:[],ids:[],full:false,at:0,inv:[],paid:[],cases:[]});
+  const seeded=new Set(BASE.map(x=>x[0])),blank=()=>({v:1,ev:[],ids:[],full:false,at:0,inv:[],paid:[]});
   let H=ls.get('history')||blank(),B={},busy=false,count=0,err=null,news=[],db=null,todo=0,total=0,want=null,ready=new Set();const subs=[],ids=new Set(H.ids);
   const tell=()=>subs.forEach(f=>f());
   const slim=e=>({r:e.ref,k:e.kind[0]==='b'?'b':e.kind==='change'?'c':'x',a:e.at,...(e.day?{d:e.day,h:e.time}:{}),...(e.n?{n:e.n}:{}),...(e.price!=null?{p:e.price}:{}),...(e.tour?{t:tour(e.tour).short}:{})});
@@ -40,9 +40,7 @@ const Data=(()=>{
     busy=false;tell()}
   // Another device may already have read the older emails
   async function useDb(d){db=d;if(H.full||!d)return;try{const s=await d.doc('site/history').get();if(!s.exists)return;const o=JSON.parse(s.data().j);if(!o||o.v!==1)return;
-    for(const e of o.ev)if(!H.ev.some(x=>x.r===e.r&&x.k===e.k&&x.a===e.a))H.ev.push(e);o.ids.forEach(i=>ids.add(i));H.full=H.full||o.full;for(const k of['inv','paid','cases'])if(!H[k].length)H[k]=o[k];keep();fold();tell()}catch{}}
+    for(const e of o.ev)if(!H.ev.some(x=>x.r===e.r&&x.k===e.k&&x.a===e.a))H.ev.push(e);o.ids.forEach(i=>ids.add(i));H.full=H.full||o.full;for(const k of['inv','paid'])if(!H[k].length)H[k]=o[k];keep();fold();tell()}catch{}}
   fold();
-  return{sync,useDb,open,has,get total(){return total},get left(){return todo},on:f=>subs.push(f),get B(){return B},get full(){return H.full},get busy(){return busy},get count(){return count},get err(){return err},get at(){return H.at},get inv(){return H.inv},get paid(){return H.paid},get cases(){return H.cases},get news(){return news},clearNews(){news=[];tell()},wipe(){H=blank();ids.clear();ready.clear();total=todo=0;ls.del('history');fold();tell()}}})();
-// Won or lost? A refund case counts as lost until you switch it on.
-const winning=ref=>ref in set.win?set.win[ref]:WIN.includes(ref);
-const invoiced=m=>Data.inv.find(x=>x.m===m),lostCases=m=>invoiced(m)?[]:Data.cases.filter(ref=>{const b=Data.B[ref];return b&&!b.c&&b.day.startsWith(m)&&!winning(ref)});
+  return{sync,useDb,open,has,get total(){return total},get left(){return todo},on:f=>subs.push(f),get B(){return B},get full(){return H.full},get busy(){return busy},get count(){return count},get err(){return err},get at(){return H.at},get inv(){return H.inv},get paid(){return H.paid},get news(){return news},clearNews(){news=[];tell()},wipe(){H=blank();ids.clear();ready.clear();total=todo=0;ls.del('history');fold();tell()}}})();
+const invoiced=m=>Data.inv.find(x=>x.m===m);

@@ -22,7 +22,7 @@ function forecast(now){
   return{Q,tot:paths.map(p=>p[p.length-1]||0)}}
 
 function draw(){
-  B=Data.B;const now=clock(),cur=now.slice(0,7),over=M<cur,bill=invoiced(M),lost=lostCases(M),mon=fmt(M+'-15',{month:'long'}),mo=fmt(M+'-15',{month:'short'});
+  B=Data.B;const now=clock(),cur=now.slice(0,7),over=M<cur,bill=invoiced(M),lost=[],mon=fmt(M+'-15',{month:'long'}),mo=fmt(M+'-15',{month:'short'});
   const coming=Object.entries(B).filter(([,b])=>inDec(b)&&b.day+' '+b.time>=now),big=coming.sort((a,b)=>b[1].price-a[1].price)[0];
   if(set.big&&big)lost.push(big[0]);
   const P=Array.from({length:N+1},()=>({v:0,n:0})),days={},prices=[],W={};const slots={};let done=0,next=0;
@@ -57,7 +57,6 @@ function draw(){
   // Control panel
   $('goal').value=set.goal;$('goalv').textContent=f(set.goal);$('rate').value=set.rate;$('ratev').textContent=set.rate.toFixed(2)+' Ft';$('exv').textContent=set.extra;$('exl').textContent=set.extra?'+'+f(extra):'2 people each';$('exm').disabled=!set.extra;$('exp').disabled=set.extra>=30;
   document.querySelectorAll('[data-demand]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.demand===set.demand));
-  const cs=bill?[]:Data.cases.filter(x=>B[x]&&!B[x].c&&B[x].day.startsWith(M));$('cases').replaceChildren(...cs.map(x=>{const b=B[x],w=winning(x),t='Win the '+b.n+'-guest dispute';return el('div',{className:'row'},el('div',{},el('b',{},t),el('p',{},fmt(b.day,{day:'numeric',month:'short'})+', '+f(net(b.price))+(w?' stays with you':' goes back'))),btn(()=>{set.win={...set.win,[x]:!w};App.money()},{className:'sw',role:'switch','aria-checked':w,'aria-label':t},el('i')))}));
   $('bigr').hidden=!big;if(big)$('bigl').textContent=ppl(big[1].n)+', '+fmt(big[1].day,{day:'numeric',month:'short'})+', '+f(net(big[1].price));$('big').setAttribute('aria-checked',set.big);
   for(const i of['goal','rate','taka']){const e=$(i);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%')}
   $('reset').hidden=Object.keys(SET0).every(x=>JSON.stringify(set[x])===JSON.stringify(SET0[x]));ls.set('controls2',set)}
@@ -87,7 +86,7 @@ function centre(){const box=$('wk'),b=chart&&box.children[chart.today-1];if(b)bo
 const go=m=>{M=m;N=daysIn(m);chart=null;Data.open(m);draw()};
 const put=(key,v)=>{set[key]=v;App.money()};
 $('goal').oninput=e=>put('goal',+e.target.value);$('taka').oninput=e=>put('taka',+e.target.value);$('rate').oninput=e=>put('rate',+e.target.value);$('exm').onclick=()=>put('extra',Math.max(0,set.extra-1));$('exp').onclick=()=>put('extra',Math.min(30,set.extra+1));
-document.querySelectorAll('[data-demand]').forEach(b=>b.onclick=()=>put('demand',+b.dataset.demand));$('big').onclick=()=>put('big',!set.big);$('reset').onclick=()=>{Object.assign(set,SET0,{win:{}});App.money()};
+document.querySelectorAll('[data-demand]').forEach(b=>b.onclick=()=>put('demand',+b.dataset.demand));$('big').onclick=()=>put('big',!set.big);$('reset').onclick=()=>{Object.assign(set,SET0);App.money()};
 $('mP').onclick=()=>go(moveMonth(M,-1));$('mN').onclick=()=>go(moveMonth(M,1));
 {const s=$('ch'),mv=e=>{const q=s.getBoundingClientRect();plot(Math.min(N,Math.max(1,Math.round((e.clientX-q.left-2)/(q.width-48)*(N-1))+1)))};s.onpointerdown=mv;s.onpointermove=mv;s.onpointerleave=e=>{if(e.pointerType==='mouse')plot()};
 s.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();plot(Math.min(N,Math.max(1,chart.h+d)))}}}
