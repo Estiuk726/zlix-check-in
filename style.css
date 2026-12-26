@@ -96,3 +96,6 @@ dialog{border:0;border-radius:28px;background:var(--card);color:var(--ink);paddi
 #aSel{margin-top:18px}#aSel h3{font-size:17px;font-weight:600}#aSel .ln{margin-top:8px}
 @media(min-width:900px){.a2{gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.quad{gap:18px}.quad .g .dm{height:42px}.quad .g{justify-content:center;padding:22px}.abig .dm{width:min(100%,420px)}#offers{grid-template-columns:repeat(auto-fit,minmax(260px,420px))}#tiles{grid-template-columns:repeat(4,minmax(0,220px));gap:12px}.tile{padding:16px}.tile .dm{height:30px}.tile small{font-size:14px}#alert{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.dh h1,.ah h1{font-size:38px}.col2 i{width:11px;height:11px}}
 @media(max-width:899px){#offers[data-n="1"]{grid-template-columns:minmax(0,1fr)}}
+/* loading */
+.load{display:grid;gap:8px}.load b{color:#fff;font-weight:600;font-size:18px}.pg{margin-top:6px;display:grid;gap:8px}.pg .dots{max-width:none;margin:0}.pg small{font-size:14px}.pg .y{background:var(--blue)}
+[data-page=month] #mLoad{grid-column:1/-1}body[data-view=month][data-wait=all] :is(#tape,.sub,.mini,#wk,.sl,.col,.pan),body[data-view=all][data-wait=all] .a2{display:none!important}

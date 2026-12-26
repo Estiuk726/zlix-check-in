@@ -1,6 +1,8 @@
 // The monthly page: money earned, booked and forecast for one month.
 const inMonth=(b,m)=>b.day.startsWith(m)&&!b.c;
 const share=(t,v,sub,p)=>{const e=el('div',{className:'tr'},el('h3',{},t),el('b',{},ft(v)),el('p',{},sub),el('i',{},el('u')));e.style.setProperty('--k',tour(t).color);e.querySelector('u').style.width=Math.max(1,p*100)+'%';return e};
+// Dotted progress line for the emails still to read
+const progress=()=>{const t=Data.total,p=t?(t-Data.left)/t:0;return el('div',{className:'pg'},el('span',{className:'dots'},Array.from({length:24},(_,i)=>el('i',{className:i<Math.round(p*24)?'y':''}))),el('small',{},t?(t-Data.left)+' of '+t+' emails read, this month first':Data.count?Data.count+' emails read':'Finding your emails…'))};
 const Monthly=(()=>{
 let M=local().slice(0,7),N=daysIn(M),B={},chart=null,tape='';
 const f=ft,k=kk,inDec=b=>inMonth(b,M);
@@ -31,9 +33,9 @@ function draw(){
   const ends=F.tot.map(x=>t+net(x)).sort((a,b)=>a-b),q=p=>ends[Math.min(ends.length-1,Math.floor(ends.length*p))],odds=ends.filter(x=>x>=G).length/ends.length,mean=prices.length?net(prices.reduce((a,b)=>a+b,0)/prices.length):net(35.2),up=g>=0;
   document.documentElement.dataset.trend=up?'up':'down';
   $('tot').textContent=$('mt').textContent=f(t);dots($('totd'),r3(t).toLocaleString('en-US'));$('cgl').textContent=up?'Over goal':'Under goal';$('chg').textContent=(up?'▲ ':'▼ ')+f(g);$('mc').textContent=(up?'▲ ':'▼ ')+f(g)+(up?' over goal':' under goal');
-  const need=Math.ceil(-g/net(35.2)),room=Math.floor(g/mean);$('say').textContent=over?(bill?'From GetYourGuide’s '+mon+' invoice, €'+bill.eur.toLocaleString('en-US')+'.':Data.full?'All '+mon+' tours are done.':'Still reading your '+mon+' bookings.'):up?(room?'You can lose '+room+' average booking'+(room===1?'':'s')+' and still be over.':'One cancellation could take you under.'):'You need '+need+' more booking'+(need===1?'':'s')+' of 2 people.';
+  const need=Math.ceil(-g/net(35.2)),room=Math.floor(g/mean);$('say').textContent=!Data.has(M)?'Not all bookings are in yet.':over?(bill?'From GetYourGuide’s '+mon+' invoice, €'+bill.eur.toLocaleString('en-US')+'.':Data.full?'All '+mon+' tours are done.':'Still reading your '+mon+' bookings.'):up?(room?'You can lose '+room+' average booking'+(room===1?'':'s')+' and still be over.':'One cancellation could take you under.'):'You need '+need+' more booking'+(need===1?'':'s')+' of 2 people.';
   $('mid').textContent=f(q(.5));$('lo').textContent=f(q(.1));$('hi').textContent=f(q(.9));
-  const pc=Math.round(odds*100);$('cgr').textContent=over?'Goal':'Chance to reach it';$('odds').textContent=over?(up?'Reached':'Missed'):pc>=95?'95%+':pc<=5?'under 5%':pc+'%';
+  const pc=Math.round(odds*100);$('cgr').textContent=over?'Goal':'Chance to reach it';$('odds').textContent=!Data.has(M)?'Loading':over?(up?'Reached':'Missed'):pc>=95?'95%+':pc<=5?'under 5%':pc+'%';
   $('fsay').textContent=F.Q.length?'Most likely '+f(q(.5)-t)+(q(.5)>=t?' more':' less')+' by the end of '+mon+', from last-minute bookings minus cancellations.':'This month is finished.';
   const keep=chart&&chart.m===M?chart.h:0;chart={m:M,today:cur===M?+now.slice(8,10):over?N:1,P,past,Q:F.Q.map(x=>({d:x.d,lo:net(x.lo),mid:net(x.mid),hi:net(x.hi)})),G,extra};plot(keep);
   const T=JSON.stringify([M,set.rate,P.map(d=>r3(d.v))]);if(T!==tape){tape=T;const it=()=>P.flatMap((d,i)=>d.v?[el('span',{},i+' '+mo+' ',el('b',{},'▲ '+f(d.v)))]:[]);$('tape').replaceChildren(el('div',{},...it()),el('div',{'aria-hidden':'true'},...it()))}
@@ -43,7 +45,7 @@ function draw(){
   const best=P.reduce((x,d,i)=>d.v>P[x].v?i:x,1),dec=Object.values(B).filter(b=>b.day.startsWith(M)),can=dec.filter(b=>b.c).length;
   $('s1').textContent=f(P[best].v);$('s1l').textContent='Best day, '+best+' '+mon;$('s2').textContent=f(mean);$('s3').textContent=P.reduce((x,d)=>x+d.n,0);$('s4').textContent=can+' of '+dec.length;
   const sum=Object.values(W).reduce((x,z)=>x+z.v,0)||1;$('mTours').replaceChildren(...Object.entries(W).sort((x,y)=>y[1].v-x[1].v).map(([t,z])=>share(t,z.v,many(z.n,'booking'),z.v/sum)));
-  $('mT').textContent=monthName(M);$('mN').disabled=M>=lastMonth();$('mP').disabled=M<=firstMonth();$('mLoad').hidden=Data.full||cur===M||!Data.busy;
+  $('mT').textContent=monthName(M);$('mN').disabled=M>=lastMonth();$('mP').disabled=M<=firstMonth();loading();
   $('upc').hidden=over;$('fcx').hidden=over;for(const i of['rDem','rExt'])$(i).hidden=over;$('go-tours').textContent=over?'Details':'Tours';$('cap').textContent=over?'forint, final':'forint, all tours booked';
   for(const[i,v]of[['e',done],['b',t],['p',q(.5)]]){$('k'+i).textContent=tk(v);$('k'+i+'f').textContent=f(v)}
   const fc=q(.5),wide=Math.max(G*1.12,t*1.06,fc*1.04),pos=v=>{const a=Math.PI*(1-Math.min(1,Math.max(0,v/wide)));return[150+136*Math.cos(a),148-136*Math.sin(a)]},ci=([x,y],R,c,x2='')=>'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+R+'" fill="'+c+'"'+x2+'/>';
@@ -62,7 +64,7 @@ function draw(){
 
 function plot(sel){if(!chart)return;const{P,past,Q,G,extra}=chart,s=$('ch'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const Lx=2,R=W-46,x=d=>Lx+(R-Lx)*(d-1)/(N-1),top=22,bot=H-78,vb=H-26,cut=Math.max(1,past);
   const at=d=>Q.find(z=>z.d===d),cum=d=>P[d].c+(d>past?extra*(d-past)/(N-past||1):0),fin=at(N),max=Math.max(cum(N)+(fin?fin.hi:0),G)*1.05,y=v=>bot-(bot-top)*Math.max(0,v)/max,mn=Math.max(1,...P.map(d=>d.n)),bw=(R-Lx)/N*.62;
-  const line=(a,b,fn)=>{let o='';for(let i=a;i<=b;i++)o+=(o?'L':'M')+x(i).toFixed(1)+' '+y(fn(i)).toFixed(1);return o},band=Q.filter(z=>z.d>=cut),pt=(z,w)=>x(z.d).toFixed(1)+' '+y(cum(z.d)+z[w]).toFixed(1),st=x(cut)+' '+y(cum(cut)),h=sel||cut,hx=x(h),hz=at(h),hv=cum(h)+(hz&&h>past?hz.mid:0),T='<text font-size="13" fill="var(--dim)" ',step=max>9e5?250e3:100e3;let grid='';
+  const line=(a,b,fn)=>{let o='';for(let i=a;i<=b;i++)o+=(o?'L':'M')+x(i).toFixed(1)+' '+y(fn(i)).toFixed(1);return o},band=Q.filter(z=>z.d>=cut),pt=(z,w)=>x(z.d).toFixed(1)+' '+y(cum(z.d)+z[w]).toFixed(1),st=x(cut)+' '+y(cum(cut)),h=sel||(chart.m===local().slice(0,7)?chart.today:cut),hx=x(h),hz=at(h),hv=cum(h)+(hz&&h>past?hz.mid:0),T='<text font-size="13" fill="var(--dim)" ',step=max>9e5?250e3:100e3;let grid='';
   for(let v=step;v<max;v+=step)grid+='<path d="M'+Lx+' '+y(v)+'H'+R+'" stroke="var(--line)"/>'+(Math.abs(y(v)-y(G))>14?T+'x="'+(R+7)+'" y="'+(y(v)+4)+'">'+kk(v)+'</text>':'');
   s.setAttribute('viewBox','0 0 '+W+' '+H);s.setAttribute('aria-label',monthName(M)+' running total: '+f(cum(cut))+' by day '+cut+', '+f(cum(N))+' booked by the last day'+(fin?', forecast '+f(cum(N)+fin.mid):'')+', goal '+f(G));
   s.innerHTML='<defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--up)" stop-opacity=".3"/><stop offset="1" stop-color="var(--up)" stop-opacity="0"/></linearGradient></defs>'+grid
@@ -74,12 +76,15 @@ function plot(sel){if(!chart)return;const{P,past,Q,G,extra}=chart,s=$('ch'),W=s.
   +'<path d="M'+hx+' '+top+'V'+vb+'" stroke="var(--ink)" stroke-opacity=".5"/><circle cx="'+hx+'" cy="'+y(hv)+'" r="6" fill="'+(h>past?'var(--fc)':'var(--up)')+'" stroke="var(--card)" stroke-width="2"/>'
   +[1,8,15,22,N].map(d=>T+'x="'+x(d)+'" y="'+(H-6)+'" text-anchor="'+(d===1?'start':'middle')+'">'+d+(d===1?' '+fmt(M+'-15',{month:'short'}):'')+'</text>').join('');
   $('tip').replaceChildren(...[el('b',{},h+' '+fmt(M+'-15',{month:'long'})),el('span',{},(h>past?'Booked ':'Total ')+f(cum(h))),h>past&&hz?el('span',{className:'sky'},'Forecast '+f(cum(h)+hz.mid)):null,el('span',{},P[h].n?ppl(P[h].n)+', ▲ '+f(P[h].v):'No tours')].filter(Boolean));chart.h=h;rings()}
+// While a month is still being read, say so instead of showing zeros as if they were results
+function loading(){const ok=Data.has(M),none=!ok&&!Object.values(Data.B).some(b=>b.day.startsWith(M)),stop=!Data.busy&&(Data.err||!Source.signedIn());const was=document.body.dataset.wait;document.body.dataset.wait=ok?'':none?'all':'some';if(was==='all'&&!none)requestAnimationFrame(centre);$('mLoad').hidden=ok;
+  if(!ok)$('mLoad').replaceChildren(el('b',{},stop?(Source.signedIn()?'Loading stopped':'You’re signed out'):'Reading your '+fmt(M+'-15',{month:'long'})+' bookings'),el('p',{},stop?(Source.signedIn()?(ERR[Data.err]||'Tap Refresh to go on from here.'):'Tap Refresh to sign in with Google again. It goes on where it stopped.'):none?'This takes a moment the first time. Next time it opens straight away.':'The numbers below grow until this is done.'),stop?null:progress())}
 function rings(){const{P,past,h,today}=chart,box=$('wk');
   if(box.dataset.m!==M){box.dataset.m=M;box.replaceChildren(...Array.from({length:N},(_,i)=>btn(()=>plot(i+1),{})));requestAnimationFrame(centre)}
   [...box.children].forEach((b,j)=>{const i=j+1,n=P[i].n,on=i===h,d=M+'-'+String(i).padStart(2,'0');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',i+', '+(n?ppl(n):'no tours'));b.innerHTML=ring(i,n,'var(--'+(i>past?'book':'up')+')',on)+'<span>'+(d===local()?'Today':fmt(d,{weekday:'short'}))+'</span>'});
   $('sel').replaceChildren(el('b',{},fmt(M+'-'+String(h).padStart(2,'0'),{weekday:'long'})),P[h].n?', '+ppl(P[h].n)+', '+f(P[h].v):', no tours')}
 function centre(){const box=$('wk'),b=chart&&box.children[chart.today-1];if(b)box.scrollLeft=b.offsetLeft-box.offsetLeft-box.clientWidth/2+23}
-const go=m=>{M=m;N=daysIn(m);chart=null;draw()};
+const go=m=>{M=m;N=daysIn(m);chart=null;Data.open(m);draw()};
 const put=(key,v)=>{set[key]=v;App.money()};
 $('goal').oninput=e=>put('goal',+e.target.value);$('taka').oninput=e=>put('taka',+e.target.value);$('rate').oninput=e=>put('rate',+e.target.value);$('exm').onclick=()=>put('extra',Math.max(0,set.extra-1));$('exp').onclick=()=>put('extra',Math.min(30,set.extra+1));
 document.querySelectorAll('[data-demand]').forEach(b=>b.onclick=()=>put('demand',+b.dataset.demand));$('big').onclick=()=>put('big',!set.big);$('reset').onclick=()=>{Object.assign(set,SET0,{win:{}});App.money()};

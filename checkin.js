@@ -4,13 +4,13 @@ let day=local(),roster=null,marks={},db=null,dbOff=false,unsub=null,run=0,busy=f
 const open=new Set(),wq={};let inbox=ls.get('inbox')||[],seen=ls.get('seen')||{};
 if(+clock().slice(11,13)>=20)day=shift(day,1); // the next tour is tomorrow's
 
-async function load(quiet){if(busy===day)return;const me=++run,d=day;busy=d;if(!quiet)err=null;draw();
+async function load(quiet){if(busy===day)return;const me=++run,d=day;busy=d;if(!quiet)err=null;if(!roster){const s=ls.get('roster');if(s&&s.day===d){roster=s;at=s.at}}draw();
   try{const r=await Source.day(d);if(me!==run)return;roster={day:d,...r};at=Date.now();err=null;ls.set('roster',{...roster,at});poll(r.guests.map(g=>g.ref))}
   catch(e){if(me!==run)return;err=(e&&e.code)||'net';const s=ls.get('roster');if(!roster&&s&&s.day===d){roster=s;at=s.at}}
   busy=false;draw()}
 // Guest messages: everything from the last days, plus older ones for this day's guests
 let polling=false;
-async function poll(refs){if(polling&&!refs)return;polling=true;try{const m=[...(await Source.inbox()),...(refs&&refs.length?await Source.messages(refs):[])],old=new Set(inbox.map(x=>x.id)),had=inbox.length;
+async function poll(refs){if(polling&&!refs)return;polling=true;try{const old=new Set(inbox.map(x=>x.id)),m=[...(await Source.inbox(old)),...(refs&&refs.length?await Source.messages(refs,old):[])],had=inbox.length;
     const all=new Map(inbox.map(x=>[x.id,x]));m.forEach(x=>all.set(x.id,x));inbox=[...all.values()].filter(x=>x.at>Date.now()-45*DAY).sort((a,b)=>a.at-b.at);ls.set('inbox',inbox);msgErr=false;
     if(had&&m.some(x=>!old.has(x.id)&&isNew(x))&&navigator.vibrate)try{navigator.vibrate([120,60,120])}catch{}
   }catch{msgErr=true}polling=false;draw()}

@@ -26,7 +26,7 @@ The client ID is not a secret. Never put the client *secret* in this repository;
 
 Google shows an "unverified app" notice because the app is only for you. Sign-in lasts about an hour, then you tap **Continue with Google** again.
 
-The first visit reads all your older booking emails once. After that it only looks for new ones: every 45 seconds for guests and messages, every 5 minutes for money.
+The first visit on each device reads all your older booking emails once: the next tour's guests first, then the month you open, then the rest in the background. Google limits how much Gmail a site can read per minute, so the full history can take about four minutes. After that it only looks for new emails: every 45 seconds for guests and messages, every 5 minutes for money.
 
 ## Transport tickets
 
