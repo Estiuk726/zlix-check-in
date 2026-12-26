@@ -1,8 +1,12 @@
-# Zlix Tours check-in
+# Zlix Tours
 
-A phone check-in list for tours sold on GetYourGuide. It reads the booking emails in your Gmail and shows each day's guests under their tour, each tour in its own colour.
+One website to run tours sold on GetYourGuide. It has three pages:
 
-There is no server. Gmail is read directly in your browser with read-only access, and check-ins are saved on the phone you use. No guest data is ever stored in this repository.
+- **Check-in** opens first. It shows each day's tours, guests, transport tickets and guest messages, with buttons to check in, call, or text on WhatsApp.
+- **Monthly** shows what a month has earned, has booked and is likely to reach, with a goal and a control panel.
+- **All time** adds up every booking, cancellation, tour and forint since the first one.
+
+There is no server. Gmail is read directly in your browser with read-only access, and everything is saved on the device you use. No guest or booking data is stored in this repository.
 
 ## Put it online
 
@@ -22,13 +26,22 @@ The client ID is not a secret. Never put the client *secret* in this repository;
 
 Google shows an "unverified app" notice because the app is only for you. Sign-in lasts about an hour, then you tap **Continue with Google** again.
 
+The first visit reads all your older booking emails once. After that it only looks for new ones: every 45 seconds for guests and messages, every 5 minutes for money.
+
+## Transport tickets
+
+For guests who paid for transport, tap **Handed over** when you give the ticket, or **Buys own** if they get it themselves. The ticket counter at the top follows.
+
 ## Change a tour's colour or name
 
-Edit the `TOURS` list at the top of `app.js`.
+Edit the `TOURS` list at the top of `core.js`.
 
 ## Files
 
-- `parse.js` turns the emails into a guest list. Check it with `node test.js`.
-- `source.js` reads Gmail, including messages guests sent.
+- `core.js` has shared helpers, tour colours and exchange rates.
+- `parse.js` turns the emails into bookings. Check it with `node test.js`.
+- `source.js` reads Gmail: bookings, guest messages, invoices and payments.
+- `data.js` builds the booking history used by Monthly and All time.
+- `checkin.js`, `monthly.js` and `alltime.js` are the three pages. `main.js` switches between them and keeps them up to date.
+- `base.js` is empty on purpose, so no booking data is published here.
 - `phone.js` is libphonenumber-js (MIT), used to work out a guest's country from their phone number.
-- `app.js`, `style.css` and `index.html` are the page.

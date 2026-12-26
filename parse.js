@@ -35,5 +35,5 @@ const GYG=(()=>{
       if(g.day!==d){if(b.day===d||c)gone.push({ref,name:b.name,why:'moved to '+g.day});continue}
       guests.push(g)}
     return{guests,gone,bad}}
-  return{one,build,missing}})();
+  return{one,build,missing,MON}})();
 if(typeof module!=='undefined')module.exports=GYG;
