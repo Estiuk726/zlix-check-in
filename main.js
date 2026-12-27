@@ -2,7 +2,7 @@
 const ORDER=['check','month','costs','all'];
 const App={
   view:'check',
-  put(v){this.view=v;document.body.dataset.view=v;document.querySelectorAll('[data-view-go]').forEach(b=>b.dataset.viewGo===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));this.pill();scrollTo(0,0);if(this.drawn[v]!==this.key())this.draw();if(v==='check')Checkin.centre();if(v==='month')Monthly.centre();fade(document.querySelector('[data-page='+v+']'));setTimeout(()=>{try{history.replaceState(null,'','#'+v)}catch{}})},
+  put(v){this.view=v;document.body.dataset.view=v;document.querySelectorAll('[data-view-go]').forEach(b=>b.dataset.viewGo===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));this.pill();scrollTo(0,0);if(this.drawn[v]!==this.key())this.draw();if(v==='check')Checkin.centre();if(v==='month')Monthly.centre();setTimeout(()=>{try{history.replaceState(null,'','#'+v)}catch{}})},
   // The white pill behind the chosen tab glides to it
   pill(){const b=document.querySelector('[aria-current=page]'),p=$('pill');if(b&&b.offsetWidth){p.style.width=b.offsetWidth+'px';p.style.transform='translateX('+b.offsetLeft+'px)';if(!p.dataset.on)requestAnimationFrame(()=>requestAnimationFrame(()=>p.dataset.on=1))}},
   // A page is only drawn again if something it shows has changed

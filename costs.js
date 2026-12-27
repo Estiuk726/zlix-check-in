@@ -35,5 +35,5 @@ const drop=()=>{if(edit)Marks.set(edit.day,edit.ref,{cost:null})};
 $('xDel').onclick=()=>{drop();$('cDlg').close();App.draw()};
 $('xF').onsubmit=e=>{e.preventDefault();const d=$('xDay').value,v={kind,name:$('xName').value.trim(),ft:Math.round(+$('xFt').value)};if(!v.name||!(v.ft>0))return;if(kind==='guide'&&$('xTour').value)v.tour=$('xTour').value;
   if(edit&&edit.day!==d)drop();Marks.set(d,edit?edit.ref:'C'+Date.now(),{cost:v});$('cDlg').close();if(!d.startsWith(Monthly.month))Monthly.go(d.slice(0,7));App.draw()};
-$('cP').onclick=()=>{Monthly.go(moveMonth(Monthly.month,-1));draw();fade(document.querySelector('[data-page=costs]'))};$('cN').onclick=()=>{Monthly.go(moveMonth(Monthly.month,1));draw();fade(document.querySelector('[data-page=costs]'))};
+$('cP').onclick=()=>{Monthly.go(moveMonth(Monthly.month,-1));draw()};$('cN').onclick=()=>{Monthly.go(moveMonth(Monthly.month,1));draw()};
 return{draw,sum,fx,minus}})();

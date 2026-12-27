@@ -77,6 +77,6 @@ function card(g){const m=marks[g.ref]||{},a=m.here||0,ph=digits(g),isOpen=open.h
     e.append(el('dl',{},D.flatMap(x=>[el('dt',{},x[0]),el('dd',{},x[1])])),note,el('div',{className:'more'},g.email?el('a',{className:'bt',href:'mailto:'+g.email},'Email'):null,/^https:\/\//.test(g.link||'')?el('a',{className:'bt',href:g.link,target:'_blank',rel:'noopener'},'Open booking'):null,a?null:btn(()=>save(g.ref,{no:!m.no}),{className:'bt'},m.no?'Undo no-show':'No-show'),g.manual?btn(()=>save(g.ref,null),{className:'bt'},'Remove'):null))}
   e.append(btn(()=>{if(isOpen)open.delete(g.ref);else{open.add(g.ref);read(g.ref)}draw()},{className:'dt2','aria-expanded':isOpen},isOpen?'Less':'Details'));
   return e}
-function go(d,ref){if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const moved=d!==day;day=d;only=show='';open.clear();if(ref){open.add(ref);read(ref)}draw();centre(moved);if(moved){fade($('board'));fade($('list'))}if(ref)jump(ref)}
+function go(d,ref){if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const moved=d!==day;day=d;only=show='';open.clear();if(ref){open.add(ref);read(ref)}draw();centre(moved);if(ref)jump(ref)}
 $('dayIn').onchange=()=>go($('dayIn').value);
 return{draw,centre,go,read,digits,wa,clear(){seen={};open.clear()},get day(){return day}}})();

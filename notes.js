@@ -31,7 +31,7 @@ const Notes=(()=>{
     const L=items(tab),out=[];let d='';for(const x of L.slice(0,50)){const n=dayName(x.at);if(n!==d)out.push(el('li',{className:'nd'},d=n));out.push(draws[tab](x))}
     $('ntL').replaceChildren(...(out.length?out:[el('li',{className:'ne'},el('b',{},EMPTY[tab][0]),el('p',{},EMPTY[tab][1]))]));
     $('ntS').setAttribute('aria-checked',on);$('ntS').disabled=!!pushing;$('ntE').hidden=!on;$('ntH').textContent=hint;$('ntH').hidden=!hint}
-  function pick(t){tab=t;if(mark[t]==null)mark[t]=Store.seen(t);const L=items(t);if(L.length&&L[0].at>Store.seen(t))Store.see(t,L[0].at);draw();$('ntL').scrollTop=0;fade($('ntL'))}
+  function pick(t){tab=t;if(mark[t]==null)mark[t]=Store.seen(t);const L=items(t);if(L.length&&L[0].at>Store.seen(t))Store.see(t,L[0].at);draw();$('ntL').scrollTop=0}
   function go(x){box.close();if(x.kind==='money')return App.show('all');const d=x.day||(Data.B[x.ref]||{}).day;if(d){if(App.view!=='check')App.show('check');Checkin.go(d,x.ref)}else window.open('https://supplier.getyourguide.com/','_blank','noopener')}
   function show(t){mark={};hint='';if(!box.open)box.showModal();pick(t||first())}
   const FAIL={0:'No answer from the notification service. Check your signal and try again.'},why=j=>FAIL[j.status]||'Your phone’s notification service refused it (code '+j.status+'). Switch this off and on again.';

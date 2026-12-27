@@ -91,7 +91,7 @@ const go=m=>{M=m;N=daysIn(m);chart=null;draw()};
 const put=(key,v)=>{set[key]=v;App.money()};
 $('goal').oninput=e=>put('goal',+e.target.value);$('taka').oninput=e=>put('taka',+e.target.value);$('rate').oninput=e=>put('rate',+e.target.value);$('exm').onclick=()=>put('extra',Math.max(0,set.extra-1));$('exp').onclick=()=>put('extra',Math.min(30,set.extra+1));
 document.querySelectorAll('[data-demand]').forEach(b=>b.onclick=()=>put('demand',+b.dataset.demand));$('big').onclick=()=>put('big',!set.big);$('pan').addEventListener('beforetoggle',e=>{if(e.newState==='open'&&innerWidth>899)e.preventDefault()});$('reset').onclick=()=>{Object.assign(set,SET0);App.money()};
-$('mP').onclick=()=>{go(moveMonth(M,-1));fade(document.querySelector('[data-page=month]'))};$('mN').onclick=()=>{go(moveMonth(M,1));fade(document.querySelector('[data-page=month]'))};
+$('mP').onclick=()=>{go(moveMonth(M,-1))};$('mN').onclick=()=>{go(moveMonth(M,1))};
 {const s=$('ch'),mv=e=>{const q=s.getBoundingClientRect();plot(Math.min(N,Math.max(1,Math.round((e.clientX-q.left-2)/(q.width-48)*(N-1))+1)))};s.onpointerdown=mv;s.onpointermove=mv;s.onpointerleave=e=>{if(e.pointerType==='mouse')plot()};
 s.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();plot(Math.min(N,Math.max(1,chart.h+d)))}}}
 new ResizeObserver(()=>plot(chart&&chart.h)).observe($('ch'));
