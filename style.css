@@ -156,9 +156,9 @@ body[data-locked] main,body[data-locked] .bar{display:none}
 /* booking number */
 .rf{display:inline-flex;align-items:center;gap:7px;min-height:34px;margin:6px 0 0;padding:0 11px;border:0;border-radius:17px;background:var(--in);font-size:14px;position:relative}.rf::after{content:"";position:absolute;inset:-5px 0}.rf span{color:var(--dim)}.rf b{font-weight:600;letter-spacing:.02em}.rf .ic{width:15px;height:15px;color:var(--dim)}
 @media(max-width:345px){.rf span{display:none}}
-/* the chosen day: a white tile, like every other chosen thing in the app */
-#wk,.rings{gap:4px;padding-block:4px}#wk button,.rings button{width:52px;padding:5px 3px 8px;border-radius:20px}#wk [aria-pressed=true],.rings [aria-pressed=true]{--up:#12a36a;--book:#0a84e0;background:#fff;color:#0b0c0e;font-weight:600}#wk [aria-pressed=true] circle:first-child,.rings [aria-pressed=true] circle:first-child{stroke:#e2e5e9}.rings .now:not([aria-pressed=true]){color:#fff;font-weight:600}
-@media(min-width:900px){.day .rings{padding-block:4px;margin:0}}
+/* the chosen day: a bolder number and a thicker ring, nothing else */
+#wk text,.rings text{fill:#c9ced5;font-weight:500}#wk circle,.rings circle{transition:stroke-width .15s}#wk [aria-pressed=true],.rings [aria-pressed=true]{color:#fff;font-weight:700}#wk [aria-pressed=true] text,.rings [aria-pressed=true] text{fill:#fff;font-size:18px;font-weight:700}#wk [aria-pressed=true] circle,.rings [aria-pressed=true] circle{stroke-width:4.4}#wk [aria-pressed=true] circle:first-child,.rings [aria-pressed=true] circle:first-child{stroke:#4a505a}
+#wk svg,.rings svg{overflow:visible}
 .nf>div>*{white-space:nowrap}
 /* the pill behind the chosen tab */
 .tabs button{background:none!important;z-index:1;transition:color .15s,scale .12s}#pill{position:absolute;left:0;top:var(--tp);bottom:var(--tp);width:0;border-radius:25px;background:#fff;--tp:6px}#pill[data-on]{transition:transform .22s cubic-bezier(.3,.9,.3,1),width .22s cubic-bezier(.3,.9,.3,1)}@media(min-width:900px){.tabs{position:relative}#pill{--tp:4px;border-radius:22px}}

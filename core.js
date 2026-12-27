@@ -32,7 +32,7 @@ const dots=(e,t)=>{let x=0,o='';for(const c of t){const g=FONT[c],w=c==='.'||c==
 
 const dm=(t,p={})=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('class','dm');s.setAttribute('aria-hidden','true');dots(s,String(t));return s};
 // One ring per day. 20 guests fills it.
-const ring=(num,n,color,on)=>{const c=2*Math.PI*21;return'<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="none" stroke="#25282e" stroke-width="2.6"/>'+(n?'<circle cx="23" cy="23" r="21" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="'+c*Math.min(1,n/20)+' '+c+'" transform="rotate(-90 23 23)"/>':'')+(on?'<circle cx="23" cy="23" r="16.5" fill="#fff"/>':'')+'<text x="23" y="28.3">'+num+'</text></svg>'};
+const ring=(num,n,color)=>{const c=2*Math.PI*21;return'<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="none" stroke="#25282e" stroke-width="2.6"/>'+(n?'<circle cx="23" cy="23" r="21" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="'+c*Math.min(1,n/20)+' '+c+'" transform="rotate(-90 23 23)"/>':'')+'<text x="23" y="23" dominant-baseline="central">'+num+'</text></svg>'};
 
 // Money. Prices are in euro; GetYourGuide keeps 30%.
 const RATE0=366.98,TAKA0=133.77,SET0={goal:1e6,rate:RATE0,taka:TAKA0,demand:1,extra:0,big:false};
