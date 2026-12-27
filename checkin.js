@@ -55,8 +55,7 @@ function draw(){
   const kids=deps.filter(x=>!only||x.k===only).map(x=>({...x,V:x.G.filter(pass)})).filter(x=>x.V.length).map(x=>{const s=el('section',{className:'dep'},el('h2',{},el('b',{},x.time),x.t.short),el('div',{className:'gs'},x.V.map(card)));s.style.setProperty('--c',x.t.color);s.style.setProperty('--g',x.t.deep);return s});
   if(!kids.length&&!wait)kids.push(el('div',{className:'c none'},el('h2',{},!all.length?'No bookings for this day':show==='wait'?'Everyone is here':show==='tix'?'No transport tickets on this tour':'No messages from these guests'),el('p',{className:'dim'},!all.length?'Last-minute bookings show up here on their own.':'')));
   if(wait)kids.push(el('div',{className:'gs sk','aria-label':'Loading your guests'},el('i'),el('i'),el('i')));
-  $('list').replaceChildren(...kids);$('foot').hidden=wait;
-  const x=R.gone,gone=$('gone');gone.hidden=!x.length;gone.firstElementChild.textContent='Cancelled or moved ('+x.length+')';gone.lastElementChild.replaceChildren(...x.map(i=>el('li',{},i.name+', '+i.why+' ('+i.ref+')')));
+  $('list').replaceChildren(...kids);
   }
 const digits=g=>(g.phone||'').replace(/[^\d+]/g,''),wa=(ph,label,cls='wa')=>el('a',{className:'bt '+cls,href:'https://wa.me/'+ph.replace(/^\+|^00/,''),target:'_blank',rel:'noopener'},ic('chat'),label),tel=ph=>el('a',{className:'bt',href:'tel:'+ph},ic('call'),'Call');
 const jump=ref=>requestAnimationFrame(()=>{const e=document.getElementById('g-'+ref);if(e)e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
@@ -81,10 +80,4 @@ function card(g){const m=marks[g.ref]||{},a=m.here||0,ph=digits(g),isOpen=open.h
 function go(d,ref){if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const dir=d===day?'':d>day?'next':'prev';
   move(()=>{day=d;only=show='';open.clear();if(ref){open.add(ref);read(ref)}draw();centre()},dir);if(ref)setTimeout(()=>jump(ref),calm.matches?0:260)}
 $('dayIn').onchange=()=>go($('dayIn').value);
-const tourPick=()=>{const v=$('fTour').value,g=guests().find(x=>x.tour===v);if(g)$('fTime').value=g.time};
-$('bAdd').onclick=()=>{const L=[...new Set([...guests().map(g=>g.tour),...TOURS.map(t=>t.full).filter(Boolean)])].filter((n,i,A)=>A.findIndex(x=>tour(x).short===tour(n).short)===i);$('fTour').replaceChildren(...L.map(t=>el('option',{value:t},tour(t).short)));tourPick();$('dlg').showModal()};
-$('fTour').onchange=tourPick;$('fX').onclick=()=>$('dlg').close();
-$('f').onsubmit=e=>{e.preventDefault();const n=Math.max(1,+$('fN').value||1);save('M'+Date.now(),{manual:{manual:true,name:$('fName').value.trim(),n,party:n+(n===1?' person':' people'),time:$('fTime').value,tour:$('fTour').value,transport:$('fT').value==='1'?n:0,phone:$('fP').value.trim()}});e.target.reset();$('dlg').close()};
-$('bCopy').onclick=async e=>{const b=e.currentTarget,L=[fmt(day,{weekday:'long',day:'numeric',month:'long'})];let k='';for(const g of guests()){if(g.time+g.tour!==k){k=g.time+g.tour;L.push('',g.time+' '+tour(g.tour).short)}const m=marks[g.ref]||{},pn=phoneOf(g.phone),x=ticket(m);L.push('- '+g.name+(pn.country?' ('+pn.country+')':'')+(g.manual?'':', '+g.ref)+', '+g.party+(pn.nice?', '+pn.nice:'')+', '+(g.transport==null?'transport unknown':g.transport?g.transport+' with transport'+(x==='given'?', handed over':''):'without transport'+(x==='own'?', manages own ticket':''))+(m.no?', no-show':m.here?', '+m.here+' here':'')+(m.note?', '+m.note:''))}
-  try{await navigator.clipboard.writeText(L.join('\n'));b.textContent='Copied'}catch{b.textContent='Copy not allowed'}setTimeout(()=>b.textContent='Copy the list',2000)};
 return{draw,centre,go,read,digits,wa,clear(){seen={};open.clear()},get day(){return day}}})();
