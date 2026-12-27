@@ -37,12 +37,9 @@ function draw(){
   $('tot').textContent=$('mt').textContent=f(t);dots($('totd'),r3(t).toLocaleString('en-US'));$('cgl').textContent=up?'Over goal':'Under goal';$('chg').textContent=(up?'▲ ':'▼ ')+f(g);$('mc').textContent=(up?'▲ ':'▼ ')+f(g)+(up?' over goal':' under goal');
   const need=Math.ceil(-g/net(35.2)),room=Math.floor(g/mean);$('say').textContent=!Data.has(M)?'Not all bookings are in yet.':over?(bill?'From GetYourGuide’s '+mon+' invoice, €'+bill.eur.toLocaleString('en-US')+'.':Data.full?'All '+mon+' tours are done.':'Still reading your '+mon+' bookings.'):up?(room?'You can lose '+room+' average booking'+(room===1?'':'s')+' and still be over.':'One cancellation could take you under.'):'You need '+need+' more booking'+(need===1?'':'s')+' of 2 people.';
   $('mid').textContent=f(q(.5));$('lo').textContent=f(q(.1));$('hi').textContent=f(q(.9));
-  // Once the goal is as good as sure, its chance would sit still, so show the chance of the next 50,000 step instead
-  const pct=x=>x>=.99?'99%+':x<.01?'under 1%':Math.round(x*100)+'%',end=over||!F.Q.length,reach=v=>ends.filter(x=>x>=v).length/ends.length,sure=!end&&odds>=.95;
-  let aim=G;if(sure)do aim=(Math.floor(aim/5e4)+1)*5e4;while(reach(aim)>=.95);
-  $('cgr').textContent=end?'Goal':sure?'Chance of '+aim.toLocaleString('en-US'):'Chance to reach it';$('odds').textContent=!Data.has(M)?'Loading':end?(up?'Reached':'Missed'):pct(reach(aim));
-  if(sure&&Data.has(M))$('say').textContent='Your goal is '+pct(odds)+' sure.'+(room>0?' You can lose '+room+' average booking'+(room===1?'':'s')+' and still reach it.':'');
-  $('fsay').textContent=F.Q.length?'Most likely '+f(q(.5)-t)+(q(.5)>=t?' more':' less')+' by the end of '+mon+', from last-minute bookings minus cancellations.':'This month is finished.';
+  // How much of the goal is reached. It keeps counting past 100%.
+  const got=t/G;$('cgr').textContent='Goal reached';$('odds').textContent=Data.has(M)?(got<1?Math.min(99,Math.round(got*100)):Math.round(got*100))+'%':'Loading';
+  $('fsay').textContent=F.Q.length?'Most likely '+f(q(.5)-t)+(q(.5)>=t?' more':' less')+' by the end of '+mon+', from last-minute bookings minus cancellations.'+' Chance to reach your goal: '+(odds>=.99?'99%+':odds<.01?'under 1%':Math.round(odds*100)+'%')+'.':'This month is finished.';
   const keep=chart&&chart.m===M?chart.h:0;chart={m:M,today:cur===M?+now.slice(8,10):over?N:1,P,past,Q:F.Q.map(x=>({d:x.d,lo:net(x.lo),mid:net(x.mid),hi:net(x.hi)})),G,extra};plot(keep);
   const T=JSON.stringify([M,set.rate,P.map(d=>r3(d.v))]);if(T!==tape){tape=T;const it=()=>P.flatMap((d,i)=>d.v?[el('span',{},i+' '+mo+' ',el('b',{},'▲ '+f(d.v)))]:[]);$('tape').replaceChildren(el('div',{},...it()),el('div',{'aria-hidden':'true'},...it()))}
   const K=Object.keys(slots).sort();
