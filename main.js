@@ -33,8 +33,9 @@ async function begin(){if(Store.arriving){App.status();go(true,'Signing you in')
   if(Store.signedIn){Notes.at(openAt);App.refresh()}else $('login').dataset.rise='';Notes.start()}
 begin();
 // While the page is open, collect what is new every 20 seconds, and at once when you come back to it
-let today=local();
-setInterval(()=>{if(document.hidden)return;Store.sync();App.status();if(local()!==today){today=local();App.draw()}},2e4);
+// A tour that finishes while you look turns green by itself
+const finished=()=>Object.values(Data.B).filter(b=>!b.c&&isDone(b)).length;let today=local(),ended=finished();
+setInterval(()=>{if(document.hidden)return;Store.sync();App.status();const n=finished();if(local()!==today||n!==ended){today=local();ended=n;App.draw()}},2e4);
 // Check-ins from your other devices, every 5 seconds while you look at the guest list
 setInterval(()=>{if(!document.hidden&&(App.view==='check'||App.view==='costs'))Marks.sync()},5e3);addEventListener('online',()=>Marks.sync());
 const VERSION=document.querySelector('meta[name=version]').content,opened=Date.now();let next=false,looked=0;

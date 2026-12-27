@@ -155,3 +155,6 @@ body[data-locked] main,body[data-locked] .bar{display:none}
 @media(min-width:900px) and (max-width:1060px){.tabs button{padding:0 12px}#when{display:none}}
 @media(min-width:900px){#cDays{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 36px}#cDays li:first-child{border-top:1px solid var(--line)}}
 .ln li>b,#cAdd{flex:none}#cAdd{white-space:nowrap}#cDlg .two:not(:last-of-type){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+/* a finished tour */
+.dn{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-weight:600;color:#b9f5d8}.dn .ic{width:17px;height:17px;stroke-width:2.6}
+@media(max-width:400px){.tile{padding:12px 9px}.tile span{font-size:13px;white-space:nowrap}.tile small{font-size:12px;letter-spacing:-.01em}}

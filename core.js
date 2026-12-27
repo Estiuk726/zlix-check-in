@@ -10,6 +10,9 @@ const SPARE=[['#5fd6c8','#0d6b61'],['#d99bff','#6d2f96'],['#c8d66b','#5d680e']];
 const tour=t=>{const x=TOURS.find(x=>x.match.test(t));if(x)return x;let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;const s=SPARE[h%SPARE.length];return{color:s[0],deep:s[1],short:t.replace(/^Budapest:\s*/,'').split(/\s+/).slice(0,3).join(' ')}};
 const clock=(t=Date.now())=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(t).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day+' '+p.hour+':'+p.minute};
 const local=t=>clock(t).slice(0,10),shift=(d,n)=>new Date(Date.parse(d+'T12:00Z')+n*DAY).toISOString().slice(0,10);
+// A tour is done, and its money earned, 3 hours after it starts: 2 hours of tour and 1 spare
+const TOUR_H=3;let cutM=0,cutT='';
+const isDone=b=>{const m=Math.floor(Date.now()/6e4);if(m!==cutM){cutM=m;cutT=clock(Date.now()-TOUR_H*36e5)}return b.day+' '+b.time<=cutT};
 const fmt=(d,o)=>new Date(d+'T12:00Z').toLocaleDateString('en-GB',{...o,timeZone:'UTC'}),monthName=(m,o={month:'long',year:'numeric'})=>fmt(m+'-15',o),daysIn=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate();
 const moveMonth=(m,n)=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7)-1+n,15)).toISOString().slice(0,7);
 const when=t=>new Date(t).toLocaleString('en-GB',{timeZone:TZ,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).replace(' at ',', '),hm=t=>clock(t).slice(11);

@@ -25,11 +25,11 @@ function guess(now){
 
 function draw(){
   B=Data.B;const now=clock(),cur=now.slice(0,7),over=M<cur,bill=invoiced(M),lost=[],mon=fmt(M+'-15',{month:'long'}),mo=fmt(M+'-15',{month:'short'});
-  const coming=Object.entries(B).filter(([,b])=>inDec(b)&&b.day+' '+b.time>=now),big=coming.sort((a,b)=>b[1].price-a[1].price)[0];
+  const coming=Object.entries(B).filter(([,b])=>inDec(b)&&!isDone(b)),big=coming.sort((a,b)=>b[1].price-a[1].price)[0];
   if(set.big&&big)lost.push(big[0]);
   const P=Array.from({length:N+1},()=>({v:0,n:0})),days={},prices=[],W={};const slots={};let done=0,next=0;
   for(const ref in B){const b=B[ref];if(!inDec(b)||lost.includes(ref))continue;const v=net(b.price);prices.push(b.price);const z=W[b.t]=W[b.t]||{v:0,n:0};z.v+=v;z.n++;const d=P[+b.day.slice(8)];d.v+=v;d.n+=b.n;
-    if(b.day+' '+b.time<now)done+=v;else{next+=v;const y=days[b.day]=days[b.day]||{n:0,v:0};y.n+=b.n;y.v+=v;const sk=b.day+' '+b.time+b.t,sl=slots[sk]=slots[sk]||{day:b.day,time:b.time,t:b.t,n:0,v:0};sl.n+=b.n;sl.v+=v}}
+    if(isDone(b))done+=v;else{next+=v;const y=days[b.day]=days[b.day]||{n:0,v:0};y.n+=b.n;y.v+=v;const sk=b.day+' '+b.time+b.t,sl=slots[sk]=slots[sk]||{day:b.day,time:b.time,t:b.t,n:0,v:0};sl.n+=b.n;sl.v+=v}}
   let c=0;P.forEach(d=>d.c=c+=d.v);if(bill){done=bill.eur*set.rate;next=0}
   const extra=over?0:set.extra*net(35.2),t=done+next+extra,G=set.goal,g=t-G,F=forecast(now),past=cur<M?0:over?N:+now.slice(8,10)-(days[now.slice(0,10)]?1:0);
   const ends=F.tot.map(x=>t+net(x)).sort((a,b)=>a-b),q=p=>ends[Math.min(ends.length-1,Math.floor(ends.length*p))],odds=ends.filter(x=>x>=G).length/ends.length,mean=prices.length?net(prices.reduce((a,b)=>a+b,0)/prices.length):net(35.2),up=g>=0;

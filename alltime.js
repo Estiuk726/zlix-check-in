@@ -3,7 +3,7 @@ const AllTime=(()=>{
 let sel='';
 // One row per month. Finished months use GetYourGuide's invoice when there is one.
 function months(){const B=Data.B,now=clock(),cur=now.slice(0,7),R={},get=m=>R[m]=R[m]||{m,book:0,can:0,n:0,done:0,next:0,tours:new Set(),bill:0};
-  for(const ref in B){const b=B[ref],r=get(b.day.slice(0,7));r.book++;if(b.c){r.can++;continue}const past=b.day+' '+b.time<now;if(past){r.n+=b.n;r.tours.add(b.day+b.time+b.t)}if(past)r.done+=net(b.price);else r.next+=net(b.price)}
+  for(const ref in B){const b=B[ref],r=get(b.day.slice(0,7));r.book++;if(b.c){r.can++;continue}const past=isDone(b);if(past){r.n+=b.n;r.tours.add(b.day+b.time+b.t)}if(past)r.done+=net(b.price);else r.next+=net(b.price)}
   for(const i of Data.inv){const r=get(i.m);r.bill=i.eur;r.done=i.eur*set.rate;r.next=0}
   return Object.values(R).sort((a,b)=>a.m.localeCompare(b.m)).map(r=>({...r,cur:r.m===cur}))}
 function draw(){const R=months(),S=k=>R.reduce((x,r)=>x+r[k],0),earned=S('done'),next=S('next'),book=S('book'),can=S('can'),tours=R.reduce((x,r)=>x+r.tours.size,0),paid=Data.paid.reduce((x,p)=>x+p.eur,0)*set.rate,wait=Math.max(0,earned-R.reduce((x,r)=>x+r.bill,0)*set.rate),B=Data.B;

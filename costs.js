@@ -4,7 +4,7 @@ const Costs=(()=>{
 let edit=null,kind='guide';
 const fx=n=>Math.round(Math.abs(n)).toLocaleString('en-US')+' Ft',minus=n=>n?'−'+fx(n):'0 Ft';
 // Everything that costs money in one month, or in every finished tour when no month is given
-function sum(m){const now=clock(),t={n:0,tix:0,guide:0,other:0,days:{},list:[]},B=Data.B,ok=(d,h)=>m?d.startsWith(m):d+' '+h<now;
+function sum(m){const t={n:0,tix:0,guide:0,other:0,days:{},list:[]},B=Data.B,ok=(day,time)=>m?day.startsWith(m):isDone({day,time});
   for(const r in B){const b=B[r];if(b.c||!b.tr||!ok(b.day,b.time))continue;t.n+=b.tr;const x=t.days[b.day]=t.days[b.day]||{n:0,all:0};x.n+=b.tr}
   for(const r in B){const b=B[r];if(!b.c&&t.days[b.day]&&ok(b.day,b.time))t.days[b.day].all+=b.n}
   for(const c of Marks.costs())if(ok(c.day,'00:00')){t[c.kind==='guide'?'guide':'other']+=c.ft;t.list.push(c)}

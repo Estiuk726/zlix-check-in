@@ -19,10 +19,10 @@ const count=G=>{const c={n:0,here:0,no:0,tix:0,given:0,own:0,msg:0};for(const g 
 const nowTours=()=>{const s=new Set();for(const r in Data.B){const b=Data.B[r];if(!b.c&&b.day>=shift(day,-7)&&b.day<=shift(day,14))s.add(b.t)}return s};
 
 let stripFor='';
-function strip(){const t=local(),box=$('days'),n={},first=shift(day<shift(t,-6)||day>shift(t,24)?day:t,-6);for(const r in Data.B){const b=Data.B[r];if(!b.c)n[b.day]=(n[b.day]||0)+b.n}
+function strip(){const t=local(),box=$('days'),n={},wait={},first=shift(day<shift(t,-6)||day>shift(t,24)?day:t,-6);for(const r in Data.B){const b=Data.B[r];if(!b.c){n[b.day]=(n[b.day]||0)+b.n;if(!isDone(b))wait[b.day]=1}}
   n[day]=count(guests()).n;
   if(stripFor!==first){stripFor=first;box.replaceChildren(...Array.from({length:31},(_,i)=>{const d=shift(first,i),b=btn(()=>go(d),{});b.dataset.d=d;return b}));requestAnimationFrame(centre)}
-  for(const b of box.children){const d=b.dataset.d,on=d===day;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',fmt(d,{weekday:'long',day:'numeric',month:'long'})+', '+(n[d]?ppl(n[d]):'no guests'));b.innerHTML=ring(+d.slice(8),n[d]||0,d<t?'var(--up)':'var(--book)',on)+'<span>'+(d===t?'Today':d.endsWith('-01')?fmt(d,{month:'short'}):fmt(d,{weekday:'short'}))+'</span>'}}
+  for(const b of box.children){const d=b.dataset.d,on=d===day;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',fmt(d,{weekday:'long',day:'numeric',month:'long'})+', '+(n[d]?ppl(n[d]):'no guests'));b.innerHTML=ring(+d.slice(8),n[d]||0,d<=t&&!wait[d]?'var(--up)':'var(--book)',on)+'<span>'+(d===t?'Today':d.endsWith('-01')?fmt(d,{month:'short'}):fmt(d,{weekday:'short'}))+'</span>'}}
 function centre(){const s=$('days').querySelector('[aria-pressed=true]');if(s)$('days').scrollLeft=s.offsetLeft-$('days').offsetLeft-$('days').clientWidth/2+23}
 
 function draw(){
@@ -33,9 +33,9 @@ function draw(){
   strip();$('cT').textContent=day===t?'Today':day===shift(t,1)?'Tomorrow':fmt(day,{weekday:'long'});$('cD').textContent=fmt(day,{weekday:'short',day:'numeric',month:'long'});$('dayIn').value=day;
   // Tours of the day
   const idle=!wait?[...nowTours()].filter(n=>!deps.some(x=>x.t.short===n)):[];$('board').dataset.none=all.length?'':'1';
-  $('offers').dataset.n=deps.length;$('offers').replaceChildren(...deps.map(x=>{const c=count(x.G),done=c.n?Math.round(c.here/c.n*12):0,b=btn(()=>{only=only===x.k?'':x.k;draw()},{className:'offer','aria-pressed':only===x.k},
-      el('span',{className:'oh'},el('b',{},x.time),el('span',{},x.t.short)),el('span',{className:'on'},dm(c.n),el('b',{className:'vh'},String(c.n)),el('span',{},c.n===1?'guest':'guests')),el('span',{className:'dots'},Array.from({length:12},(_,i)=>el('i',{className:i<done?'y':''}))),el('span',{className:'of'},el('span',{},c.here+' here'),el('span',{},c.tix?many(c.tix,'ticket')+' to give':c.given?'Tickets sorted':'No tickets to give')));
-      b.style.setProperty('--g',x.t.deep);b.style.setProperty('--c',x.t.color);return b}),...idle.map(n=>{const e=el('p',{className:'idle'},n+': no guests');e.style.setProperty('--c',tour(n).color);return e}));
+  $('offers').dataset.n=deps.length;$('offers').replaceChildren(...deps.map(x=>{const c=count(x.G),end=isDone({day,time:x.time}),got=x.G.reduce((s,g)=>s+(Data.B[g.ref]?net(Data.B[g.ref].price):0),0),done=c.n?Math.round(c.here/c.n*12):0,b=btn(()=>{only=only===x.k?'':x.k;draw()},{className:'offer','aria-pressed':only===x.k},
+      el('span',{className:'oh'},el('b',{},x.time),el('span',{},x.t.short),end?el('span',{className:'dn'},ic('check'),'Done'):null),el('span',{className:'on'},dm(c.n),el('b',{className:'vh'},String(c.n)),el('span',{},c.n===1?'guest':'guests')),el('span',{className:'dots'},Array.from({length:12},(_,i)=>el('i',{className:i<done?'y':''}))),el('span',{className:'of'},el('span',{},c.here+' here'),el('span',{},end?'Earned '+ft(got):c.tix?many(c.tix,'ticket')+' to give':c.given?'Tickets sorted':'No tickets to give')));
+      b.style.setProperty('--g',end?'#0d7a4c':x.t.deep);b.style.setProperty('--c',end?'var(--up)':x.t.color);return b}),...idle.map(n=>{const e=el('p',{className:'idle'},n+': no guests');e.style.setProperty('--c',tour(n).color);return e}));
   // Counters, which also filter the list
   const G=all.filter(g=>!only||g.time+'|'+g.tour===only),c=count(G),newOnes=unread(),mine=newOnes.filter(m=>G.some(g=>g.ref===m.ref)).length;
   const tile=(k,n,label,sub,cls)=>btn(()=>{show=show===k?'':k;draw()},{className:'tile'+(cls?' '+cls:''),'aria-pressed':show===k},el('span',{},label),dm(n),el('b',{className:'vh'},String(n)),el('small',{},sub));
