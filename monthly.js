@@ -40,7 +40,7 @@ function draw(){
   // Once the goal is as good as sure, its chance would sit still, so show the chance of the next 50,000 step instead
   const pct=x=>x>=.99?'99%+':x<.01?'under 1%':Math.round(x*100)+'%',end=over||!F.Q.length,reach=v=>ends.filter(x=>x>=v).length/ends.length,sure=!end&&odds>=.95;
   let aim=G;if(sure)do aim=(Math.floor(aim/5e4)+1)*5e4;while(reach(aim)>=.95);
-  $('cgr').textContent=end?'Goal':sure?'Chance of '+f(aim):'Chance to reach it';$('odds').textContent=!Data.has(M)?'Loading':end?(up?'Reached':'Missed'):pct(reach(aim));
+  $('cgr').textContent=end?'Goal':sure?'Chance of '+aim.toLocaleString('en-US'):'Chance to reach it';$('odds').textContent=!Data.has(M)?'Loading':end?(up?'Reached':'Missed'):pct(reach(aim));
   if(sure&&Data.has(M))$('say').textContent='Your goal is '+pct(odds)+' sure.'+(room>0?' You can lose '+room+' average booking'+(room===1?'':'s')+' and still reach it.':'');
   $('fsay').textContent=F.Q.length?'Most likely '+f(q(.5)-t)+(q(.5)>=t?' more':' less')+' by the end of '+mon+', from last-minute bookings minus cancellations.':'This month is finished.';
   const keep=chart&&chart.m===M?chart.h:0;chart={m:M,today:cur===M?+now.slice(8,10):over?N:1,P,past,Q:F.Q.map(x=>({d:x.d,lo:net(x.lo),mid:net(x.mid),hi:net(x.hi)})),G,extra};plot(keep);
