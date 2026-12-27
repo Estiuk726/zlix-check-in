@@ -2,9 +2,13 @@
 const ORDER=['check','month','costs','all'];
 const App={
   view:'check',
-  put(v){this.view=v;document.body.dataset.view=v;document.querySelectorAll('[data-view-go]').forEach(b=>b.dataset.viewGo===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0);try{history.replaceState(null,'','#'+v)}catch{}this.draw();if(v==='check')Checkin.centre();if(v==='month')Monthly.centre();const p=document.querySelector('[data-page='+v+']');if(p)rise(p)},
-  show(v){if(v===this.view)return scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});move(()=>this.put(v),ORDER.indexOf(v)>ORDER.indexOf(this.view)?'next':'prev')},
-  draw(){if(this.view==='check')Checkin.draw();if(this.view==='month')Monthly.draw();if(this.view==='costs'){Monthly.draw();Costs.draw()}if(this.view==='all')AllTime.draw()},
+  put(v){this.view=v;document.body.dataset.view=v;document.querySelectorAll('[data-view-go]').forEach(b=>b.dataset.viewGo===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));this.pill();scrollTo(0,0);if(this.drawn[v]!==this.key())this.draw();if(v==='check')Checkin.centre();if(v==='month')Monthly.centre();fade(document.querySelector('[data-page='+v+']'));setTimeout(()=>{try{history.replaceState(null,'','#'+v)}catch{}})},
+  // The white pill behind the chosen tab glides to it
+  pill(){const b=document.querySelector('[aria-current=page]'),p=$('pill');if(b&&b.offsetWidth){p.style.width=b.offsetWidth+'px';p.style.transform='translateX('+b.offsetLeft+'px)';if(!p.dataset.on)requestAnimationFrame(()=>requestAnimationFrame(()=>p.dataset.on=1))}},
+  // A page is only drawn again if something it shows has changed
+  drawn:{},key(){return[Store.ver,Store.full,Store.left,Store.err,Marks.ver,finished(),clock().slice(0,13),Monthly.month,innerWidth,JSON.stringify(set)].join('|')},
+  show(v){if(v===this.view)return scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});this.put(v)},
+  draw(){this.drawn[this.view]=this.key();if(this.view==='check')Checkin.draw();if(this.view==='month')Monthly.draw();if(this.view==='costs'){Monthly.draw();Costs.draw()}if(this.view==='all')AllTime.draw()},
   money(){this.draw()},
   status(){const lock=!Store.signedIn;document.body.toggleAttribute('data-locked',lock);$('login').hidden=!lock;Login.run(lock);if(lock)return;
     const old=Date.now()-Store.at>3e5,p=Store.total?(Store.total-Store.left)/Store.total:0;$('when').textContent=!Store.at?'Connecting':(old?'Last checked ':'Live, ')+hm(Store.at);$('when').dataset.s=old||Store.err==='net'?'old':'live';
@@ -23,14 +27,15 @@ const say=x=>{$('lsay').textContent=x;$('lsay').hidden=!x},go=(b,x)=>{$('lgo').d
 const WHY={denied:'Google sign-in was cancelled.',wrong:'That is a different Google account. Use the one that gets your GetYourGuide emails.',box:'Tick the box that lets this site read your Gmail, then try again.',gmail:'The Gmail API is off in your Google project. Turn it on, then try again.',secret:'Google didn’t accept the client secret. Check the one saved in Supabase.',failed:'Sign-in didn’t finish. Please try again.',notready:'The server isn’t set up yet.'};
 $('lgo').onclick=()=>{go(true,'Opening Google');Store.login();setTimeout(()=>go(false,'Sign in with Google'),6e3)};
 addEventListener('signedout',()=>say('The connection to Gmail ended. Sign in to connect it again.'));
-document.querySelectorAll('[data-view-go]').forEach(b=>b.onclick=()=>App.show(b.dataset.viewGo));
+document.querySelectorAll('[data-view-go]').forEach(b=>b.onclick=()=>App.show(b.dataset.viewGo));addEventListener('resize',()=>App.pill());
 $('go').onclick=()=>App.refresh();
 // Redraw only when something really changed
-let drawn=0;Store.on(()=>{App.status();Notes.draw();if(drawn!==Store.ver+(Store.full?'f':'')+Store.left+(Store.err||'')){drawn=Store.ver+(Store.full?'f':'')+Store.left+(Store.err||'');if(Store.signedIn)App.draw()}});
+const idle=window.requestIdleCallback||(f=>setTimeout(f,300));let warm=-1;const ready=()=>{if(Store.signedIn&&warm!==Store.ver){warm=Store.ver;idle(()=>Monthly.warm())}};
+let drawn=0;Store.on(()=>{ready();App.status();Notes.draw();if(drawn!==Store.ver+(Store.full?'f':'')+Store.left+(Store.err||'')){drawn=Store.ver+(Store.full?'f':'')+Store.left+(Store.err||'');if(Store.signedIn)App.draw()}});
 const openAt=location.hash;
 async function begin(){if(Store.arriving){App.status();go(true,'Signing you in')}
-  const r=await Store.arrive();go(false,'Sign in with Google');say(WHY[r]||'');const show=()=>{App.status();App.put(ORDER.includes(openAt.slice(1))?openAt.slice(1):'check');Notes.draw()};r==='in'?move(show):show();
-  if(Store.signedIn){Notes.at(openAt);App.refresh()}else $('login').dataset.rise='';Notes.start()}
+  const r=await Store.arrive();go(false,'Sign in with Google');say(WHY[r]||'');const show=()=>{App.status();App.put(ORDER.includes(openAt.slice(1))?openAt.slice(1):'check');Notes.draw()};show();
+  if(Store.signedIn){Notes.at(openAt);App.refresh()}Notes.start()}
 begin();
 // While the page is open, collect what is new every 20 seconds, and at once when you come back to it
 // A tour that finishes while you look turns green by itself

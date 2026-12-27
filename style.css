@@ -103,11 +103,7 @@ dialog{border:0;border-radius:28px;background:var(--card);color:var(--ink);paddi
 /* motion */
 button,a.bt{-webkit-tap-highlight-color:transparent;touch-action:manipulation}button:not(:disabled):active,a.bt:active{scale:.97}button,a.bt{transition:scale .12s,background-color .18s}
 @keyframes up{from{opacity:0;transform:translateY(14px)}}@keyframes fade{from{opacity:0}}@keyframes pop{40%{scale:1.22}}@keyframes sweep{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-[data-page][data-rise] :is(.c,.g,.offer,.tile,.idle){animation:up .42s cubic-bezier(.2,.8,.2,1) both}[data-page][data-rise] :is(.tile,.g,.g2):nth-child(2){animation-delay:50ms}[data-page][data-rise] :is(.tile,.g,.g2):nth-child(3){animation-delay:100ms}[data-page][data-rise] :is(.tile,.g,.g2):nth-child(n+4){animation-delay:150ms}[data-page][data-rise] #ch{animation:sweep .85s .15s cubic-bezier(.4,0,.2,1) both}
-#ntL[data-rise]>li{animation:up .3s cubic-bezier(.2,.8,.2,1) both}.pop{animation:pop .4s}
-.bar{view-transition-name:bar}main{view-transition-name:main}@media(max-width:899px){.tabs{view-transition-name:tabs}}
-::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation:none}::view-transition-old(main){animation:vo .14s ease-in both}::view-transition-new(main){animation:vn .28s cubic-bezier(.2,.8,.2,1) both}::view-transition-group(main){animation:none}
-@keyframes vo{to{opacity:0;transform:translateX(calc(var(--x,0)*-18px))}}@keyframes vn{from{opacity:0;transform:translateX(calc(var(--x,0)*26px))}}[data-dir=next]{--x:1}[data-dir=prev]{--x:-1}
+.pop{animation:pop .4s}
 .sk i{height:190px;border-radius:26px;background:linear-gradient(100deg,#121317 35%,#1d2026 50%,#121317 65%) 0/220% 100%;animation:sk 1.3s linear infinite}@keyframes sk{from{background-position:160% 0}to{background-position:-60% 0}}
 /* the day's board on wider screens */
 #board{display:grid;gap:14px}
@@ -121,7 +117,6 @@ body[data-locked] main,body[data-locked] .bar{display:none}
 #login{min-height:100dvh;padding:calc(26px + env(safe-area-inset-top,0px)) 24px calc(34px + env(safe-area-inset-bottom,0px));display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:20px;background:radial-gradient(130% 58% at 50% 108%,#2f9fee 0,#0b5fa8 24%,#0a2f52 50%,transparent 80%),var(--bg)}
 #login .logo{height:34px}.ld{position:relative;width:min(100%,430px);align-self:center}#la{display:block;width:100%;overflow:visible}#la circle{fill:#343940;transition:fill .4s}#la .y{fill:var(--blue)}#la #lk{fill:#fff;filter:drop-shadow(0 0 9px #0099ff)}.ld>div{position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:14px}#lt{width:52%;height:auto}#ld{color:#c5ccd4;font-size:15px}
 .lb{display:grid;gap:10px;justify-items:center;text-align:center;width:min(100%,400px)}.lb h1{font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-.025em}.lb p{color:#dbe6f0;font-size:17px;text-wrap:balance}.lb #lsay{color:#ffd98a;font-weight:500}#lgo{width:100%;min-height:58px;margin-top:14px;border:0;border-radius:29px;background:#fff;color:#0b0c0e;font-weight:600;font-size:18px}#lgo:disabled{opacity:.7;cursor:wait}.lb small{color:#d3e4f3;font-size:14px;margin-top:4px;text-wrap:balance}
-#login[data-rise] #la circle:not(#lk){animation:fade .3s calc(var(--i)*14ms) both}#login[data-rise] #lk{animation:fade .4s .7s both}#login[data-rise] .lb>*{animation:up .5s cubic-bezier(.2,.8,.2,1) both}#login[data-rise] .lb>:nth-child(2){animation-delay:60ms}#login[data-rise] .lb>:nth-child(n+3){animation-delay:120ms}
 @media(min-width:900px){#login{grid-template:auto 1fr/minmax(0,1fr) minmax(0,1.15fr);justify-items:start;align-items:center;gap:0 7vw;padding:44px 6vw 56px;background:radial-gradient(75% 95% at 78% 112%,#2f9fee 0,#0b5fa8 22%,#0a2f52 48%,transparent 78%),var(--bg)}#login .logo{height:40px;grid-column:1/-1}.lb{grid-area:2/1;justify-items:start;text-align:left;width:min(100%,460px);gap:16px}.lb h1{font-size:clamp(48px,5.2vw,76px)}.lb p{font-size:20px;text-wrap:pretty}.lb small{text-wrap:pretty}#lgo{max-width:340px;min-height:62px}.ld{grid-area:2/2;justify-self:center;width:min(100%,640px)}#ld{font-size:18px}}
 @media(max-height:560px) and (max-width:899px){.ld{display:none}}
 /* notifications */
@@ -161,7 +156,9 @@ body[data-locked] main,body[data-locked] .bar{display:none}
 /* booking number */
 .rf{display:inline-flex;align-items:center;gap:7px;min-height:34px;margin:6px 0 0;padding:0 11px;border:0;border-radius:17px;background:var(--in);font-size:14px;position:relative}.rf::after{content:"";position:absolute;inset:-5px 0}.rf span{color:var(--dim)}.rf b{font-weight:600;letter-spacing:.02em}.rf .ic{width:15px;height:15px;color:var(--dim)}
 @media(max-width:345px){.rf span{display:none}}
-/* the chosen day: a solid blue pill. Today, when another day is chosen, keeps a blue label */
-#wk button,.rings button{padding:4px 3px 8px;width:52px;border-radius:26px;transition:background-color .2s,scale .12s}#wk [aria-pressed=true],.rings [aria-pressed=true]{background:#0077cc;box-shadow:0 0 0 1.5px #4db8ff,0 2px 11px #0099ff80;font-weight:700}#wk,.rings{gap:4px;padding-block:8px 14px;margin-bottom:-8px}.rings .now:not([aria-pressed=true]){color:var(--book);font-weight:600}
-@media(min-width:900px){.day .rings{padding-block:8px 12px;margin:0}}
+/* the chosen day: a white tile, like every other chosen thing in the app */
+#wk,.rings{gap:4px;padding-block:4px}#wk button,.rings button{width:52px;padding:5px 3px 8px;border-radius:20px}#wk [aria-pressed=true],.rings [aria-pressed=true]{--up:#12a36a;--book:#0a84e0;background:#fff;color:#0b0c0e;font-weight:600}#wk [aria-pressed=true] circle:first-child,.rings [aria-pressed=true] circle:first-child{stroke:#e2e5e9}.rings .now:not([aria-pressed=true]){color:#fff;font-weight:600}
+@media(min-width:900px){.day .rings{padding-block:4px;margin:0}}
 .nf>div>*{white-space:nowrap}
+/* the pill behind the chosen tab */
+.tabs button{background:none!important;z-index:1;transition:color .15s,scale .12s}#pill{position:absolute;left:0;top:var(--tp);bottom:var(--tp);width:0;border-radius:25px;background:#fff;--tp:6px}#pill[data-on]{transition:transform .22s cubic-bezier(.3,.9,.3,1),width .22s cubic-bezier(.3,.9,.3,1)}@media(min-width:900px){.tabs{position:relative}#pill{--tp:4px;border-radius:22px}}

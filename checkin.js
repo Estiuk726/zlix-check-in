@@ -23,7 +23,7 @@ function strip(){const t=local(),box=$('days'),n={},wait={},first=shift(day<shif
   n[day]=count(guests()).n;
   if(stripFor!==first){stripFor=first;box.replaceChildren(...Array.from({length:31},(_,i)=>{const d=shift(first,i),b=btn(()=>go(d),{});b.dataset.d=d;return b}));requestAnimationFrame(centre)}
   for(const b of box.children){const d=b.dataset.d,on=d===day;b.setAttribute('aria-pressed',on);b.classList.toggle('now',d===t);b.setAttribute('aria-label',fmt(d,{weekday:'long',day:'numeric',month:'long'})+', '+(n[d]?ppl(n[d]):'no guests'));b.innerHTML=ring(+d.slice(8),n[d]||0,d<=t&&!wait[d]?'var(--up)':'var(--book)',on)+'<span>'+(d===t?'Today':d.endsWith('-01')?fmt(d,{month:'short'}):fmt(d,{weekday:'short'}))+'</span>'}}
-function centre(){const s=$('days').querySelector('[aria-pressed=true]');if(s)$('days').scrollLeft=s.offsetLeft-$('days').offsetLeft-$('days').clientWidth/2+23}
+function centre(glide){const b=$('days'),s=b.querySelector('[aria-pressed=true]');if(s)b.scrollTo({left:s.offsetLeft-b.offsetLeft-b.clientWidth/2+s.offsetWidth/2,behavior:glide===true&&!calm.matches?'smooth':'instant'})}
 
 function draw(){
   const f=document.activeElement;if(f&&f.classList.contains('note')&&f.dataset.d===day)return;
@@ -77,7 +77,6 @@ function card(g){const m=marks[g.ref]||{},a=m.here||0,ph=digits(g),isOpen=open.h
     e.append(el('dl',{},D.flatMap(x=>[el('dt',{},x[0]),el('dd',{},x[1])])),note,el('div',{className:'more'},g.email?el('a',{className:'bt',href:'mailto:'+g.email},'Email'):null,/^https:\/\//.test(g.link||'')?el('a',{className:'bt',href:g.link,target:'_blank',rel:'noopener'},'Open booking'):null,a?null:btn(()=>save(g.ref,{no:!m.no}),{className:'bt'},m.no?'Undo no-show':'No-show'),g.manual?btn(()=>save(g.ref,null),{className:'bt'},'Remove'):null))}
   e.append(btn(()=>{if(isOpen)open.delete(g.ref);else{open.add(g.ref);read(g.ref)}draw()},{className:'dt2','aria-expanded':isOpen},isOpen?'Less':'Details'));
   return e}
-function go(d,ref){if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const dir=d===day?'':d>day?'next':'prev';
-  move(()=>{day=d;only=show='';open.clear();if(ref){open.add(ref);read(ref)}draw();centre()},dir);if(ref)setTimeout(()=>jump(ref),calm.matches?0:260)}
+function go(d,ref){if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const moved=d!==day;day=d;only=show='';open.clear();if(ref){open.add(ref);read(ref)}draw();centre(moved);if(moved){fade($('board'));fade($('list'))}if(ref)jump(ref)}
 $('dayIn').onchange=()=>go($('dayIn').value);
 return{draw,centre,go,read,digits,wa,clear(){seen={};open.clear()},get day(){return day}}})();

@@ -38,8 +38,6 @@ const ring=(num,n,color,on)=>{const c=2*Math.PI*21;return'<svg viewBox="0 0 46 4
 const RATE0=366.98,TAKA0=133.77,SET0={goal:1e6,rate:RATE0,taka:TAKA0,demand:1,extra:0,big:false};
 const set={...SET0,...(ls.get('controls2')||{})},net=p=>p*(1-FEE)*set.rate,r3=n=>Math.round(n/1000)*1000;
 const ft=n=>Math.abs(r3(n)).toLocaleString('en-US')+' Ft',tk=n=>'৳'+(Math.round(n/set.rate*set.taka/1000)*1000).toLocaleString('en-IN'),kk=n=>n>=1e6?(n/1e6).toFixed(n%1e6?2:0)+'M':Math.round(n/1e3)+'k',short=v=>r3(v)>=1e6?(Math.floor(r3(v)/1e4)/100).toFixed(2)+'M':r3(v)?Math.round(v/1e3)+'K':'0';
-// Smooth moves between pages and days. Older browsers just switch.
+// Pages swap at once; the new one fades in quickly
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
-const move=(fn,dir='')=>{if(calm.matches||document.hidden||!document.startViewTransition)return fn();document.documentElement.dataset.dir=dir;const t=document.startViewTransition(fn);t.finished.catch(()=>{});t.ready.catch(()=>{})};
-// Lets new cards rise in once, and not on every small update
-const rise=e=>{if(calm.matches)return;e.dataset.rise='';clearTimeout(e._t);e._t=setTimeout(()=>delete e.dataset.rise,900)};
+const fade=e=>{if(e&&e.animate&&!calm.matches)e.animate([{opacity:.25},{opacity:1}],{duration:150,easing:'ease-out'})};
