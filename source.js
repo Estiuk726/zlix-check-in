@@ -82,8 +82,8 @@ const Source=(()=>{
       paid:b.filter(eur).map(m=>({at:at(m),eur:eur(m)}))}}
   const clientId=()=>CONFIG.googleClientId||store(L,'clientId')||'';
   let gis;const loadGis=()=>gis||(gis=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{gis=null;no({code:'net'})};document.head.append(s)}));
-  const signIn=()=>loadGis().then(()=>new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:clientId(),scope:SCOPE,prompt:'',
-    callback:r=>{if(r.error||!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))return no({code:'denied'});token={value:r.access_token,until:Date.now()+r.expires_in*1e3};store(S,'token',JSON.stringify(token));ok()},
+  const signIn=()=>loadGis().then(()=>new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:clientId(),scope:SCOPE,prompt:'',...(store(L,'me')?{login_hint:store(L,'me')}:{}),
+    callback:r=>{if(r.error||!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))return no({code:'denied'});token={value:r.access_token,until:Date.now()+r.expires_in*1e3};store(S,'token',JSON.stringify(token));ok();if(!store(L,'me'))g(API.replace('/messages','/profile'),5).then(p=>p.emailAddress&&store(L,'me',p.emailAddress),()=>{})},
     error_callback:e=>no({code:e.type==='popup_failed_to_open'?'popup':'closed'})}).requestAccessToken()));
-  const signOut=()=>{if(token&&window.google)google.accounts.oauth2.revoke(token.value);token=null;bodies.clear();read.clear();store(S,'token',null);store(L,'mail',null);hi.length=lo.length=0};
+  const signOut=()=>{if(token&&window.google)google.accounts.oauth2.revoke(token.value);token=null;bodies.clear();read.clear();store(S,'token',null);store(L,'mail',null);store(L,'me',null);hi.length=lo.length=0};
   return{inClaude,day,messages,inbox,history,money,lists,monthIds,event,clientId,setClientId:v=>store(L,'clientId',v),loadGis,signIn,signOut,signedIn:()=>inClaude||valid(),lines}})();
