@@ -1,6 +1,10 @@
-// Shows notifications when the site is closed. The push carries no guest details: this asks the server what is new.
+// Opens the site at once from this device, and shows notifications when it is closed. The push carries no guest details: this asks the server what is new.
 const API='https://hfwpyegajbniuwraddly.supabase.co/functions/v1/zlix/notes';
 self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
+// Files carry their version in the address, so a saved copy is always the right one. The page itself comes from the web, or from here if that takes over a second.
+self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!=='GET'||u.origin!==location.origin||q.cache==='no-store')return;
+  if(q.mode==='navigate')return e.respondWith((async()=>{const c=await caches.open('files'),web=fetch(q).then(r=>{if(r.ok)c.put('page',r.clone());return r}),old=await c.match('page');if(!old)return web;return Promise.race([web.catch(()=>old),new Promise(o=>setTimeout(()=>o(old),1e3))])})());
+  if(u.search.startsWith('?v=')||/\.(woff2|png)$/.test(u.pathname))e.respondWith((async()=>{const c=await caches.open('files'),hit=await c.match(q);if(hit)return hit;const r=await fetch(q);if(r.ok){if(u.search)for(const k of await c.keys())if(new URL(k.url).pathname===u.pathname)c.delete(k);c.put(q,r.clone())}return r})())});
 self.addEventListener('push',e=>e.waitUntil((async()=>{
   const c=await caches.open('zlix'),read=async k=>{const r=await c.match('/'+k);return r?r.text():''},show=(t,o)=>self.registration.showNotification(t,{icon:'icon-192.png',badge:'icon-192.png',...o});
   let L=null,shown=[];try{shown=JSON.parse(await read('shown')||'[]');const r=await fetch(API,{headers:{Authorization:'Bearer '+await read('session')}});if(r.ok)L=(await r.json()).notes}catch{}

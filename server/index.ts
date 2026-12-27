@@ -1,6 +1,8 @@
-// Zlix Tours server: keeps the Gmail connection, watches for GetYourGuide emails and sends phone notifications.
+// Zlix Tours server: keeps the Gmail connection, reads each GetYourGuide email once, and sends phone notifications.
 // Needs three secrets in Supabase: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and OWNER_EMAIL, the only account that may sign in.
 import postgres from "npm:postgres@3.4.5";
+import { DOMParser } from "npm:linkedom@0.18.15";
+import GYG from "./parse.js";
 const SITE = "https://estiuk726.github.io", HOME = SITE + "/zlix-check-in/", SELF = "https://hfwpyegajbniuwraddly.supabase.co/functions/v1/zlix";
 const OWNER = () => (Deno.env.get("OWNER_EMAIL") || "").trim().toLowerCase(), SCOPE = "https://www.googleapis.com/auth/gmail.readonly", GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me", TOKEN = "https://oauth2.googleapis.com/token";
 const DAY = 864e5, sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3, idle_timeout: 20, types: { bigint: { to: 20, from: [20], serialize: (x: number) => String(x), parse: (x: string) => +x } } });
@@ -67,15 +69,16 @@ async function session(b: any) {
 }
 async function who(q: Request) {
   const h = await sha((q.headers.get("authorization") || "").replace(/^Bearer /, ""));
-  const [s] = await sql`update zlix.sessions set used=${Date.now()} where hash=${h} and used > ${Date.now() - 120 * DAY} returning hash`;
+  const [s] = await sql`select hash, used from zlix.sessions where hash=${h} and used > ${Date.now() - 120 * DAY}`;
   if (!s) throw new Fail("session", 401);
+  if (s.used < Date.now() - DAY / 4) await sql`update zlix.sessions set used=${Date.now()} where hash=${h}`;
   return s.hash as string;
 }
 async function logout(me: string) {
   await sql`delete from zlix.sessions where hash=${me}`;
   const [{ n }] = await sql`select count(*)::int n from zlix.sessions`;
   if (!n) { // last device: let go of Gmail completely
-    const [c] = await sql`delete from zlix.conn returning refresh`; await sql`delete from zlix.notes`;
+    const [c] = await sql`delete from zlix.conn returning refresh`; await sql`delete from zlix.notes`; await sql`delete from zlix.mail`;
     if (c?.refresh) try { await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", body: new URLSearchParams({ token: await open(c.refresh) }) }); } catch { /* already gone */ }
   }
   return { ok: true };
@@ -106,22 +109,61 @@ export function describe(subject: string, from: string, t: string, plain: string
   if (/payment details/i.test(subject)) return { kind: "alert", ref: null, day: null, title: "Your payout details changed", body: "If this wasn’t you, open GetYourGuide now." };
   return null;
 }
-async function check() {
-  const tok = await access(), g = async (p: string) => { const r = await fetch(GMAIL + p, { headers: { Authorization: "Bearer " + tok.value } }); if (!r.ok) throw new Fail("gmail " + r.status, 502); return r.json(); };
-  const list = await g("/messages?maxResults=40&q=" + encodeURIComponent("from:getyourguide.com newer_than:2d -from:mkt.getyourguide.com")), all: string[] = (list.messages || []).map((m: any) => m.id);
-  const have = new Set(all.length ? (await sql`select id from zlix.notes where id in ${sql(all)}`).map((x) => x.id) : []), todo = all.filter((i) => !have.has(i)).reverse().slice(0, 20);
-  const [c] = await sql`select primed from zlix.conn where id=1`; let fresh = 0;
-  for (const id of todo) {
-    const m = await g("/messages/" + id + "?format=full"), hd = (k: string) => (m.payload?.headers || []).find((x: any) => x.name.toLowerCase() === k)?.value || "";
-    const t = text(part(m.payload, "text/html")), pl = part(m.payload, "text/plain"), x = describe(hd("subject"), hd("from"), t, pl || ent(m.snippet || ""));
-    const [r] = await sql`insert into zlix.notes ${sql({ id, kind: x?.kind || "other", ref: x?.ref || null, day: x?.day || null, title: x?.title || "", body: x?.body || "", at: +m.internalDate })} on conflict do nothing returning id`;
-    if (r && x) fresh++;
+// Email HTML to the "| | Label value |" lines parse.js reads
+export function lines(h: string) {
+  const doc: any = new DOMParser().parseFromString(h, "text/html"), row = (r: any) => [...r.children].filter((c: any) => /^T[DH]$/i.test(c.tagName));
+  const txt = (n: any): string => { let o = ""; for (const c of n.childNodes) o += c.nodeType === 3 ? c.data.replace(/[|*]/g, " ") : c.nodeType !== 1 || /^(STYLE|SCRIPT|TITLE)$/i.test(c.tagName) ? "" : /^STRONG$/i.test(c.tagName) ? " *" + txt(c).trim() + "* " : " " + txt(c) + " "; return o.replace(/\s+/g, " "); };
+  return [...doc.querySelectorAll("tr")].filter((r: any) => !r.querySelector("table")).map((r: any) => "| | " + row(r).map((c: any) => txt(c).trim()).filter(Boolean).join(" | ") + " |").join("\n\n") +
+    [...doc.querySelectorAll("a")].filter((a: any) => /^https:\/\//.test(a.getAttribute("href") || "") && /^\s*Open booking\s*$/.test(a.textContent)).slice(0, 1).map((a: any) => "\n\n[Open booking](" + a.getAttribute("href").replace(/[()\s]/g, encodeURIComponent) + ")").join("");
+}
+// One email becomes one small record: a booking event, a guest message, an invoice or a payment
+export function digest(m: any): { k: string; e?: any; note: any } {
+  const hd = (k: string) => (m.payload?.headers || []).find((x: any) => x.name.toLowerCase() === k)?.value || "", sub = hd("subject"), from = hd("from"), at = +m.internalDate, h = part(m.payload, "text/html"), pl = part(m.payload, "text/plain"), sn = ent(m.snippet || "");
+  const note = describe(sub, from, text(h), pl || sn), eur = +((sn.match(/Amount\s+([\d.,]+)\s*EUR/) || [])[1] || "").replace(/,/g, "");
+  if (/message@reply\.getyourguide/i.test(from)) return { k: "msg", e: { ref: note?.ref, text: (pl || sn).trim().slice(0, 900), at, who: from.replace(/<.*/, "").replace(/"/g, "").replace(/ via GetYourGuide/i, "").trim(), urgent: /^urgent/i.test(sub) }, note };
+  if (!/notification\.getyourguide/i.test(from)) return { k: "no", note };
+  if (/payment is confirmed/i.test(sub) && eur) return { k: "paid", e: { at, eur }, note };
+  if (/invoice is ready/i.test(sub) && eur) {
+    const i = GYG.MON.indexOf((sn.match(/Period\s+\d+\s+([A-Z][a-z]+)/) || [])[1]), d = new Date(at);
+    return i < 0 ? { k: "no", note } : { k: "inv", e: { m: d.getUTCFullYear() - (i > d.getUTCMonth() ? 1 : 0) + "-" + String(i + 1).padStart(2, "0"), eur }, note };
   }
-  if (!c?.primed && all.length === have.size + todo.length) await sql`update zlix.conn set primed=true, seen_at=${Date.now()} where id=1`;
-  await sql`update zlix.conn set checked_at=${Date.now()} where id=1`;
-  await sql`delete from zlix.notes where at < ${Date.now() - 30 * DAY}`;
-  if (fresh && c?.primed) await push();
-  return { fresh };
+  const e = GYG.one({ id: m.id, subject: sub, internalDate: at, plaintextBody: lines(h) });
+  return e ? { k: "ev", e, note } : { k: "no", note };
+}
+const NOTIFY = "from:do-not-reply@notification.getyourguide.com ", ALL = NOTIFY + '(subject:booking OR subject:canceled OR subject:cancelled OR subject:"invoice is ready" OR subject:"payment is confirmed")';
+// Looks for new emails. "most" is how many older ones may be read in the same go, the first time.
+async function check(most: number) {
+  const [c] = await sql`update zlix.conn set busy_until=${Date.now() + 6e4} where id=1 and refresh is not null and busy_until < ${Date.now()} returning *`;
+  if (!c) return; // another check is running, or Gmail isn't connected
+  try {
+    const tok = await access(), g = async (p: string) => { const r = await fetch(GMAIL + p, { headers: { Authorization: "Bearer " + tok.value } }); if (!r.ok) throw new Fail("gmail " + r.status, 502); const t = await r.text(); return t ? JSON.parse(t) : {}; };
+    const ids = async (q: string, size: number) => { const out: string[] = []; let t = ""; do { const j = await g("/messages?fields=messages/id,nextPageToken&maxResults=" + size + "&q=" + encodeURIComponent(q) + (t ? "&pageToken=" + t : "")); out.push(...(j.messages || []).map((m: any) => m.id)); t = j.nextPageToken || ""; } while (t && out.length < 5000); return out; };
+    const add = async (L: string[], old: boolean) => { if (L.length) await sql`insert into zlix.mail(id, old) select x, ${old} from unnest(${L}::text[]) x on conflict do nothing`; };
+    const now = Date.now(), since = c.listed && c.checked_at ? "after:" + Math.floor(c.checked_at / 1e3 - 7200) : "newer_than:2d";
+    const [recent, a, b] = await Promise.all([ids("from:getyourguide.com -from:mkt.getyourguide.com " + since, 100), c.listed ? [] : ids(ALL, 500), c.listed ? [] : ids("from:message@reply.getyourguide.com newer_than:45d", 500)]);
+    await add(recent, false); if (!c.listed) { await add([...a, ...b], true); await sql`update zlix.conn set listed=true where id=1`; }
+    const todo = [...await sql`(select id, old from zlix.mail where k='todo' and not old order by id limit 60) union all (select id, old from zlix.mail where k='todo' and old order by id desc limit ${most})`] as any[];
+    const done: any[] = [], news: any[] = []; let i = 0, bad: any = null;
+    await Promise.all(Array(8).fill(0).map(async () => { while (i < todo.length && !bad) { const x = todo[i++]; try {
+      const m = await g("/messages/" + x.id + "?format=full"), d = digest(m); done.push({ id: x.id, k: d.k, data: d.e ? await seal(JSON.stringify(d.e)) : null });
+      if (!x.old) news.push({ id: x.id, kind: d.note?.kind || "other", ref: d.note?.ref || null, day: d.note?.day || null, title: d.note?.title || "", body: d.note?.body || "", at: +m.internalDate });
+    } catch (e) { if (e instanceof Fail && e.code === "gmail 404") done.push({ id: x.id, k: "no", data: null }); else bad = e; } } }));
+    const fresh = news.length ? (await sql`insert into zlix.notes ${sql(news)} on conflict do nothing returning kind, at`).filter((x) => x.kind !== "other") : [];
+    // Saved in one step, so a device that asks for "everything after number N" never misses one
+    if (done.length) await sql`update zlix.mail m set k=x.k, data=x.data, seq=nextval('zlix.mail_seq') from unnest(${done.map((x) => x.id)}::text[], ${done.map((x) => x.k)}::text[], ${done.map((x) => x.data)}::text[]) x(id, k, data) where m.id=x.id`;
+    await sql`update zlix.conn set checked_at=${now}, primed=true, seen_at=case when primed then seen_at else ${now} end where id=1`;
+    await sql`delete from zlix.notes where at < ${now - 30 * DAY}`;
+    if (c.primed && fresh.some((x) => x.at > now - DAY)) await push();
+    if (bad && !done.length) throw bad;
+  } finally { await sql`update zlix.conn set busy_until=0 where id=1`; }
+}
+// Everything a device doesn't have yet
+async function sync(after: number) {
+  const [c] = await sql`select checked_at, seen_at, seen, refresh is not null as on, listed, (select count(*)::int from zlix.mail where k='todo') as left, (select count(*)::int from zlix.mail) as total from zlix.conn where id=1`;
+  if (!c?.on) throw new Fail("reconnect", 401);
+  const rows = await sql`select id, seq, k, data from zlix.mail where seq > ${after} and k<>'no' order by seq`, [{ top }] = await sql`select coalesce(max(seq),0)::bigint top from zlix.mail`;
+  return { seq: Math.max(top, ...rows.map((x) => x.seq)), rows: await Promise.all(rows.map(async (x) => [x.id, x.k, JSON.parse(await open(x.data))])), listed: c.listed, left: c.left, total: c.total, checked: c.checked_at, seen: { all: c.seen_at, ...c.seen },
+    ...(top > after || !after ? { notes: (await notes()).notes } : {}) };
 }
 async function notes() {
   const [c] = await sql`select checked_at, seen_at, refresh is not null as on from zlix.conn where id=1`;
@@ -168,13 +210,14 @@ export async function handle(q: Request): Promise<Response> {
       return send({ error: "unknown" }, 404);
     }
     if (q.method !== "POST") return send({ error: "unknown" }, 404);
-    if (at === "cron") { const [c] = await sql`select cron_key from zlix.conf`; if (await sha(q.headers.get("x-cron") || "") !== await sha(c.cron_key)) throw new Fail("session", 401); return send(await check()); }
+    if (at === "cron") { const [c] = await sql`select cron_key from zlix.conf`; if (await sha(q.headers.get("x-cron") || "") !== await sha(c.cron_key)) throw new Fail("session", 401); await check(40); return send({ ok: true }); }
     const b = await q.json().catch(() => ({}));
     if (at === "session") return send(await session(b));
     const me = await who(q);
     if (at === "token") { const t = await access(b.fresh === true); return send({ value: t.value, until: t.until }); }
-    if (at === "check") { await check(); return send(await notes()); }
-    if (at === "seen") { await sql`update zlix.conn set seen_at=greatest(seen_at, ${Math.min(Date.now(), +b.at || 0)}) where id=1`; return send({ ok: true }); }
+    if (at === "sync") return send(await sync(+b.after || 0));
+    if (at === "check") { let late = false; try { await check(0); } catch (e) { if (!(e instanceof Fail) || e.status === 401) throw e; late = true; } return send({ ...await sync(+b.after || 0), late, ...(b.after === undefined ? await notes() : {}) }); }
+    if (at === "seen") { if (["msg", "book", "gyg"].includes(b.tab)) await sql`update zlix.conn set seen=seen || jsonb_build_object(${b.tab}::text, ${Math.min(Date.now(), +b.at || 0)}::bigint) where id=1`; else await sql`update zlix.conn set seen_at=greatest(seen_at, ${Math.min(Date.now(), +b.at || 0)}) where id=1`; return send({ ok: true }); }
     if (at === "key") return send({ key: (await vapid()).pub });
     if (at === "push") return send(await subscribe(me, b));
     if (at === "resume") { const [r] = await sql`update zlix.push set session=${me} where endpoint=${String(b.endpoint || "")} returning endpoint`; return send({ on: !!r }); }

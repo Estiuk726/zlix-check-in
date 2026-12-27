@@ -1,30 +1,52 @@
-// The bell: what is new on GetYourGuide, and notifications on the phone. Runs only when the server keeps the connection.
+// The bell: three sections (guest messages, bookings, GetYourGuide) and notifications on the phone.
 const Notes=(()=>{
-  let list=[],seen=0,checked=0,on=false,sub=null,busy='',known=null;
-  const COL={booking:'var(--up)',cancel:'var(--down)',change:'var(--gold)',message:'var(--blue)',care:'var(--fc)',alert:'var(--down)',review:'var(--gold)',money:'var(--up)'};
+  let on=false,sub=null,tab='msg',mark={},pushing='',hint='';const box=$('notes');
+  const TAB={message:'msg',booking:'book',cancel:'book',change:'book'},of=x=>TAB[x.kind]||'gyg';
+  const LOOK={booking:['plus','var(--up)'],cancel:['x','var(--down)'],change:['edit','var(--gold)'],care:['help','var(--fc)'],alert:['help','var(--down)'],review:['star','var(--gold)'],money:['card','var(--up)']};
   const can='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window,apple=/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,home=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
   // The phone's background helper can't see localStorage, so the session key and what was already shown are left where it can
   const keep=async(k,v)=>{try{const c=await caches.open('zlix');v==null?await c.delete('/'+k):await c.put('/'+k,new Response(v))}catch{}};
-  function draw(){const n=list.filter(x=>x.at>seen).length;$('bn').hidden=!n;$('bn').textContent=n>9?'9+':n;$('bell').setAttribute('aria-label','Notifications'+(n?', '+n+' new':''));if(!$('notes').open)return;
-    $('ntC').textContent=checked?'Gmail checked '+when(checked):'';
-    $('ntP').replaceChildren(...(on||!can&&!apple?[]:!can||apple&&!home?[el('p',{},'To get these on this device, tap Share, then Add to Home Screen. Open Zlix from there and come back here.')]:Notification.permission==='denied'?[el('p',{},'Notifications are blocked for this site. Allow them in your browser’s site settings.')]:[el('p',{},busy||'Get new bookings, cancellations and guest messages on this device, even when the site is closed.'),btn(turnOn,{className:'solid',disabled:busy==='Turning on…'},'Turn on notifications')]));
-    $('ntL').replaceChildren(...(list.length?list.map(x=>el('li',{},btn(()=>open(x),{className:x.at>mark?'new':''},Object.assign(el('i'),{style:'--k:'+(COL[x.kind]||'var(--dim)')}),el('b',{},x.title),el('small',{},when(x.at)),x.body?el('p',{},x.body):null))):[el('li',{className:'no'},'Nothing yet. New bookings, cancellations, changes and guest messages will show here.')]))}
-  function open(x){$('notes').close();if(x.kind==='money')return App.show('all');if(x.day){App.show('check');Checkin.go(x.day,x.ref)}else if(x.kind==='review'||x.kind==='alert')window.open('https://supplier.getyourguide.com/','_blank','noopener')}
-  function take(j){list=j.notes;seen=Math.max(seen,j.seen);checked=j.checked;const ids=new Set(list.map(x=>x.id)),fresh=known&&list.some(x=>!known.has(x.id));known=ids;draw();return fresh}
-  const load=(path,b)=>Source.kept?Source.ask(path,b).then(take,()=>false):Promise.resolve(false);
-  let mark=0;
-  function show(){mark=seen;$('notes').showModal();draw();if(list.length&&list[0].at>seen){seen=list[0].at;Source.ask('seen',{at:seen}).catch(()=>{});draw()}}
-  async function turnOn(){busy='Turning on…';try{const ask=Notification.requestPermission();draw();if(await ask!=='granted'){busy='';return draw()}
-      const r=await navigator.serviceWorker.ready,{key}=await Source.ask('key',{}),raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-      sub=await r.pushManager.getSubscription();if(sub)await sub.unsubscribe();sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
-      await keep('session',Source.key);await keep('shown',JSON.stringify(list.map(x=>x.id)));await Source.ask('push',{endpoint:sub.endpoint});on=true;busy=''}
-    catch{busy='That didn’t work. Check your signal and try again.'}draw()}
-  $('bell').onclick=show;$('ntX').onclick=()=>$('notes').close();$('notes').onclick=e=>{if(e.target===$('notes'))$('notes').close()};$('ntO').onclick=()=>{$('notes').close();App.leave()};
-  const at=h=>{const m=(h||'').match(/^#go=(\d{4}-\d\d-\d\d)\.(\w*)$/);if(m){App.show('check');Checkin.go(m[1],m[2]||undefined)}else if(h==='#bell'&&Source.kept)show()};
-  return{
-    async start(h){if(Source.inClaude)return;
-      if(can){navigator.serviceWorker.addEventListener('message',e=>{if(typeof e.data==='string')at(e.data)});navigator.serviceWorker.register('sw.js').catch(()=>{})}
-      if(!Source.kept)return;at(h);load('notes');if(can)try{const r=await navigator.serviceWorker.ready;sub=await r.pushManager.getSubscription();on=!!sub&&Notification.permission==='granted';if(on){await keep('session',Source.key);await Source.ask('resume',{endpoint:sub.endpoint}).then(j=>{on=j.on})}draw()}catch{}},
-    // Something new came in while the page is open: update everything at once
-    tick(){load('notes').then(f=>{if(f){Checkin.load(true);Data.sync()}})},check(){load('check',{})},
-    off(){if(sub)sub.unsubscribe().catch(()=>{});sub=null;on=false;keep('session',null);keep('shown',null)},clear(){list=[];seen=0;known=null;on=false;draw()}}})();
+  // One line per guest, however often they wrote
+  const talks=()=>{const by={};for(const m of Store.list('msg'))if(m.at>Date.now()-30*DAY&&m.ref){const t=by[m.ref]=by[m.ref]||{ref:m.ref,at:0,n:0,all:[]};t.all.push(m);if(m.at>t.at)Object.assign(t,{at:m.at,last:m})}return Object.values(by).sort((a,b)=>b.at-a.at)};
+  const items=t=>t==='msg'?talks():Store.notes.filter(x=>of(x)===t);
+  const fresh=t=>items(t).filter(x=>x.at>Store.seen(t));
+  // Open on what matters most: a guest waiting, then a problem to answer, then bookings, then the rest
+  const first=()=>fresh('msg').length?'msg':fresh('gyg').some(x=>x.kind==='care'||x.kind==='alert')?'gyg':fresh('book').length?'book':fresh('gyg').length?'gyg':'msg';
+  const dayName=t=>{const d=local(t),n=local();return d===n?'Today':d===shift(n,-1)?'Yesterday':fmt(d,{weekday:'short',day:'numeric',month:'long'})};
+  const soon=d=>{const n=local();return d===n?'today':d===shift(n,1)?'tomorrow':d===shift(n,-1)?'yesterday':fmt(d,{day:'numeric',month:'short'})};
+  const row=(x,icon,color,name,side,line,text)=>{const b=btn(()=>go(x),{className:'nr'+(x.at>mark[tab]?' new':'')},el('i',{},typeof icon==='string'&&ICON[icon]?ic(icon):icon),el('b',{},name),side,line?el('span',{},line):null,text?el('p',{},text):null);b.style.setProperty('--k',color);return b};
+  const time=x=>el('small',{},hm(x.at));
+  const draws={
+    msg(t){const b=Data.B[t.ref],who=(b&&b.name)||t.last.who||'A guest',ph=b&&Checkin.digits(b),r=row(t,who.trim()[0].toUpperCase(),b?tour(b.t).deep:'#33383f',who,time(t),(t.last.urgent?'Urgent. ':'')+(b?b.t+', '+soon(b.day)+(b.day===local()?' at '+b.time:''):''),t.last.text);if(t.last.urgent)r.classList.add('hot');
+      return el('li',{className:'mt'},r,ph&&(b.day>=local())?Checkin.wa(ph,'Text'):null)},
+    book(x){const b=Data.B[x.ref],[i,c]=LOOK[x.kind];const v=b?net(b.price):0;
+      const w=x.kind==='cancel'?'Cancelled. ':x.kind==='change'?'Changed. ':'';
+      return el('li',{},row(x,i,c,b&&b.name||(w?w.slice(0,-2):'New booking'),v&&x.kind!=='change'?el('em',{className:x.kind==='cancel'?'down':'up'},(x.kind==='cancel'?'−':'+')+ft(v)):time(x),b?w+ppl(b.n)+', '+soon(b.day)+' at '+b.time:x.body,b?b.t:''))},
+    gyg(x){const[i,c]=LOOK[x.kind]||['help','var(--dim)'];return el('li',{},row(x,i,c,x.title,time(x),'',x.body))}};
+  const EMPTY={msg:['No messages','When a guest writes to you on GetYourGuide, it shows here.'],book:['No booking news','New, changed and cancelled bookings show here.'],gyg:['Nothing from GetYourGuide','Support, reviews, invoices and payments show here.']};
+  function badge(){const n={};let sum=0;for(const t of['msg','book','gyg']){sum+=n[t]=fresh(t).length;const e=box.querySelector('[data-nt='+t+'] em');e.hidden=!n[t];e.textContent=n[t]}
+    $('bn').hidden=!sum;$('bn').textContent=sum>99?'99+':sum;$('bell').setAttribute('aria-label','Notifications'+(sum?', '+sum+' new':''));document.title=(sum?'('+sum+') ':'')+'Zlix Tours'}
+  function draw(){badge();if(!box.open)return;
+    box.querySelectorAll('[data-nt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.nt===tab));box.dataset.tab=tab;
+    const L=items(tab),out=[];let d='';for(const x of L.slice(0,50)){const n=dayName(x.at);if(n!==d)out.push(el('li',{className:'nd'},d=n));out.push(draws[tab](x))}
+    $('ntL').replaceChildren(...(out.length?out:[el('li',{className:'ne'},el('b',{},EMPTY[tab][0]),el('p',{},EMPTY[tab][1]))]));
+    $('ntS').setAttribute('aria-checked',on);$('ntS').disabled=!!pushing;$('ntH').textContent=hint;$('ntH').hidden=!hint}
+  function pick(t){tab=t;if(mark[t]==null)mark[t]=Store.seen(t);const L=items(t);if(L.length&&L[0].at>Store.seen(t))Store.see(t,L[0].at);draw();$('ntL').scrollTop=0;rise($('ntL'))}
+  function go(x){box.close();if(x.kind==='money')return App.show('all');const d=x.day||(Data.B[x.ref]||{}).day;if(d){if(App.view!=='check')App.show('check');Checkin.go(d,x.ref)}else window.open('https://supplier.getyourguide.com/','_blank','noopener')}
+  function show(t){mark={};hint='';if(!box.open)box.showModal();pick(t||first())}
+  async function toggle(){hint='';
+    if(on){pushing='1';draw();try{if(sub)await sub.unsubscribe()}catch{}sub=null;on=false;pushing='';return draw()}
+    if(!can||apple&&!home){hint='First add this site to your Home Screen: tap Share, then Add to Home Screen. Open Zlix from there and switch this on.';return draw()}
+    if(Notification.permission==='denied'){hint='Notifications are blocked for this site. Allow them in your device’s settings first.';return draw()}
+    pushing='1';draw();
+    try{if(await Notification.requestPermission()==='granted'){const r=await navigator.serviceWorker.ready,{key}=await Store.ask('key',{}),raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+        sub=await r.pushManager.getSubscription();if(sub)await sub.unsubscribe();sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
+        await keep('session',Store.key);await keep('shown',JSON.stringify(Store.notes.map(x=>x.id)));await Store.ask('push',{endpoint:sub.endpoint});on=true}}
+    catch{hint='That didn’t work. Check your signal and try again.'}pushing='';draw()}
+  $('bell').onclick=()=>show();$('ntX').onclick=()=>box.close();box.onclick=e=>{if(e.target===box)box.close()};$('ntS').onclick=toggle;$('ntO').onclick=()=>{box.close();App.leave()};
+  box.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>pick(b.dataset.nt));
+  const at=h=>{const m=(h||'').match(/^#go=(\d{4}-\d\d-\d\d)\.(\w*)$/);if(m){if(App.view!=='check')App.show('check');Checkin.go(m[1],m[2]||undefined)}else if(h==='#bell')show()};
+  return{draw,at,
+    async start(){if(!can)return;navigator.serviceWorker.addEventListener('message',e=>{if(typeof e.data==='string')at(e.data)});
+      if(Store.signedIn)try{const r=await navigator.serviceWorker.ready;sub=await r.pushManager.getSubscription();on=!!sub&&Notification.permission==='granted';if(on){await keep('session',Store.key);on=(await Store.ask('resume',{endpoint:sub.endpoint})).on}draw()}catch{}},
+    off(){if(sub)sub.unsubscribe().catch(()=>{});sub=null;on=false;keep('session',null);keep('shown',null)}}})();

@@ -2,14 +2,16 @@
 const inMonth=(b,m)=>b.day.startsWith(m)&&!b.c;
 const share=(t,v,sub,p)=>{const e=el('div',{className:'tr'},el('h3',{},t),el('b',{},ft(v)),el('p',{},sub),el('i',{},el('u')));e.style.setProperty('--k',tour(t).color);e.querySelector('u').style.width=Math.max(1,p*100)+'%';return e};
 // Dotted progress line for the emails still to read
-const progress=()=>{const t=Data.total,p=t?(t-Data.left)/t:0;return el('div',{className:'pg'},el('span',{className:'dots'},Array.from({length:24},(_,i)=>el('i',{className:i<Math.round(p*24)?'y':''}))),el('small',{},t?(t-Data.left)+' of '+t+' emails read, this month first':Data.count?Data.count+' emails read':'Finding your emails…'))};
+const progress=()=>{const t=Data.total,p=t?(t-Data.left)/t:0;return el('div',{className:'pg'},el('span',{className:'dots'},Array.from({length:24},(_,i)=>el('i',{className:i<Math.round(p*24)?'y':''}))),el('small',{},t?(t-Data.left)+' of '+t+' emails read, newest first':'Finding your emails…'))};
 const Monthly=(()=>{
 let M=local().slice(0,7),N=daysIn(M),B={},chart=null,tape='';
 const f=ft,k=kk,inDec=b=>inMonth(b,M);
 const firstMonth=()=>Object.values(Data.B).reduce((x,b)=>b.day.slice(0,7)<x?b.day.slice(0,7):x,Data.inv.reduce((x,i)=>i.m<x?i.m:x,local().slice(0,7))),lastMonth=()=>Object.values(Data.B).reduce((x,b)=>!b.c&&b.day.slice(0,7)>x?b.day.slice(0,7):x,local().slice(0,7));
 // Forecast. For each day still to come, look at finished days: how much did each gain or lose between
 // this many days before and the tour itself? Draw one of those at random per day, 4,000 times over.
-function forecast(now){
+let fm={};
+function forecast(now){const id=[Store.ver,M,set.demand,now.slice(0,13)].join();return fm.id===id?fm.r:(fm={id,r:guess(now)}).r}
+function guess(now){
   const T=Date.now(),cur=now.slice(0,7),dn=cur<M?0:cur>M?N+1:+now.slice(8,10),late=now.slice(11)>='20:00',all=Object.values(B),of=k=>all.filter(b=>b.day===k),key=d=>M+'-'+String(d).padStart(2,'0'),today=now.slice(0,10);
   const books=(d,t)=>of(d).reduce((s,b)=>s+(b.at<=t&&!(b.c&&b.cat<=t)?b.price:0),0),end=d=>of(d).reduce((s,b)=>s+(b.c?0:b.price),0);
   // This month's finished days, or the last 31 days when the month is young
@@ -76,18 +78,18 @@ function plot(sel){if(!chart)return;const{P,past,Q,G,extra}=chart,s=$('ch'),W=s.
   +[1,8,15,22,N].map(d=>T+'x="'+x(d)+'" y="'+(H-6)+'" text-anchor="'+(d===1?'start':'middle')+'">'+d+(d===1?' '+fmt(M+'-15',{month:'short'}):'')+'</text>').join('');
   $('tip').replaceChildren(...[el('b',{},h+' '+fmt(M+'-15',{month:'long'})),el('span',{},(h>past?'Booked ':'Total ')+f(cum(h))),h>past&&hz?el('span',{className:'sky'},'Forecast '+f(cum(h)+hz.mid)):null,el('span',{},P[h].n?ppl(P[h].n)+', ▲ '+f(P[h].v):'No tours')].filter(Boolean));chart.h=h;rings()}
 // While a month is still being read, say so instead of showing zeros as if they were results
-function loading(){const ok=Data.has(M),none=!ok&&!Object.values(Data.B).some(b=>b.day.startsWith(M)),stop=!Data.busy&&(Data.err||!Source.signedIn());const was=document.body.dataset.wait;document.body.dataset.wait=ok?'':none?'all':'some';if(was==='all'&&!none)requestAnimationFrame(centre);$('mLoad').hidden=ok;
-  if(!ok)$('mLoad').replaceChildren(el('b',{},stop?(Source.signedIn()?'Loading stopped':'You’re signed out'):'Reading your '+fmt(M+'-15',{month:'long'})+' bookings'),el('p',{},stop?(Source.signedIn()?(ERR[Data.err]||'Tap Refresh to go on from here.'):'Tap Refresh to sign in with Google again. It goes on where it stopped.'):none?'This takes a moment the first time. Next time it opens straight away.':'The numbers below grow until this is done.'),stop?null:progress())}
+function loading(){const ok=Data.has(M),none=!ok&&!Object.values(Data.B).some(b=>b.day.startsWith(M)),was=document.body.dataset.wait;document.body.dataset.wait=ok?'':none?'all':'some';if(was==='all'&&!none)requestAnimationFrame(centre);$('mLoad').hidden=ok;
+  if(!ok)$('mLoad').replaceChildren(el('b',{},'Reading your emails'),el('p',{},'This happens only once. The numbers grow until it is done.'),progress())}
 function rings(){const{P,past,h,today}=chart,box=$('wk');
   if(box.dataset.m!==M){box.dataset.m=M;box.replaceChildren(...Array.from({length:N},(_,i)=>btn(()=>plot(i+1),{})));requestAnimationFrame(centre)}
   [...box.children].forEach((b,j)=>{const i=j+1,n=P[i].n,on=i===h,d=M+'-'+String(i).padStart(2,'0');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',i+', '+(n?ppl(n):'no tours'));b.innerHTML=ring(i,n,'var(--'+(i>past?'book':'up')+')',on)+'<span>'+(d===local()?'Today':fmt(d,{weekday:'short'}))+'</span>'});
   $('sel').replaceChildren(el('b',{},fmt(M+'-'+String(h).padStart(2,'0'),{weekday:'long'})),P[h].n?', '+ppl(P[h].n)+', '+f(P[h].v):', no tours')}
 function centre(){const box=$('wk'),b=chart&&box.children[chart.today-1];if(b)box.scrollLeft=b.offsetLeft-box.offsetLeft-box.clientWidth/2+23}
-const go=m=>{M=m;N=daysIn(m);chart=null;Data.open(m);draw()};
+const go=m=>{M=m;N=daysIn(m);chart=null;draw()};
 const put=(key,v)=>{set[key]=v;App.money()};
 $('goal').oninput=e=>put('goal',+e.target.value);$('taka').oninput=e=>put('taka',+e.target.value);$('rate').oninput=e=>put('rate',+e.target.value);$('exm').onclick=()=>put('extra',Math.max(0,set.extra-1));$('exp').onclick=()=>put('extra',Math.min(30,set.extra+1));
 document.querySelectorAll('[data-demand]').forEach(b=>b.onclick=()=>put('demand',+b.dataset.demand));$('big').onclick=()=>put('big',!set.big);$('reset').onclick=()=>{Object.assign(set,SET0);App.money()};
-$('mP').onclick=()=>go(moveMonth(M,-1));$('mN').onclick=()=>go(moveMonth(M,1));
+$('mP').onclick=()=>move(()=>go(moveMonth(M,-1)),'prev');$('mN').onclick=()=>move(()=>go(moveMonth(M,1)),'next');
 {const s=$('ch'),mv=e=>{const q=s.getBoundingClientRect();plot(Math.min(N,Math.max(1,Math.round((e.clientX-q.left-2)/(q.width-48)*(N-1))+1)))};s.onpointerdown=mv;s.onpointermove=mv;s.onpointerleave=e=>{if(e.pointerType==='mouse')plot()};
 s.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();plot(Math.min(N,Math.max(1,chart.h+d)))}}}
 new ResizeObserver(()=>plot(chart&&chart.h)).observe($('ch'));

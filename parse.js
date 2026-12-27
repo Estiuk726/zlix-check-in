@@ -24,9 +24,9 @@ const GYG=(()=>{
     const tour=(t.match(/\|\s*\|\s*([^|\n]+?)\s*\|\s*\n+\s*\|\s*\|\s*Reference number/)||[])[1]||'Tour',h=(tour.length-1)/2;
     e.tour=tour.slice(0,h)===tour.slice(h+1)?tour.slice(0,h):tour;
     return e}
-  const group=ms=>{const by={},seen=new Set();for(const m of ms){if(seen.has(m.id))continue;seen.add(m.id);const e=one(m);if(e)(by[e.ref]=by[e.ref]||[]).push(e)}for(const r in by)by[r].sort((a,b)=>a.at-b.at);return by};
-  const missing=(ms,d)=>{const by=group(ms);return Object.keys(by).filter(r=>!by[r].some(e=>e.kind==='book')&&by[r].some(e=>e.kind==='change'&&e.day===d))};
-  function build(ms,d){const by=group(ms),guests=[],gone=[],bad=[];
+  // All events of each booking, oldest first
+  const group=ev=>{const by={};for(const e of ev)(by[e.ref]=by[e.ref]||[]).push(e);for(const r in by)by[r].sort((a,b)=>a.at-b.at);return by};
+  function day(by,d){const guests=[],gone=[],bad=[];
     for(const ref in by){const E=by[ref],b=E.find(e=>e.kind==='book'),chg=E.filter(e=>e.kind==='change'),c=chg[chg.length-1],x=E.find(e=>e.kind==='cancel');
       if(x){gone.push({ref,name:x.name||b?.name||ref,why:'cancelled'});continue}
       if(!b||!b.day||!b.name||!b.n){if(!b||!b.day||b.day===d)if(!c||c.day===d)bad.push(ref);continue}
@@ -35,5 +35,5 @@ const GYG=(()=>{
       if(g.day!==d){if(b.day===d||c)gone.push({ref,name:b.name,why:'moved to '+g.day});continue}
       guests.push(g)}
     return{guests,gone,bad}}
-  return{one,build,missing,MON}})();
+  return{one,group,day,MON}})();
 if(typeof module!=='undefined')module.exports=GYG;

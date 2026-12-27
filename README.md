@@ -6,7 +6,7 @@ One website to run tours sold on GetYourGuide. It has three pages:
 - **Monthly** shows what a month has earned, has booked and is likely to reach, with a goal and a control panel.
 - **All time** adds up every booking, cancellation, tour and forint since the first one.
 
-Sign in once and the site stays connected to Gmail, with read-only access. A small server in a private Supabase project keeps that connection (encrypted) and the last 30 days of notifications. Bookings and check-ins are saved on the device you use. No guest or booking data is stored in this repository.
+Sign in once and the site stays connected to Gmail, with read-only access. A small server in a private Supabase project keeps that connection, reads each GetYourGuide email once, and stores the bookings and guest messages encrypted. Devices only collect what is new. Check-ins are saved on the device you use. No guest or booking data is stored in this repository.
 
 ## Put it online
 
@@ -22,11 +22,10 @@ Sign in once and the site stays connected to Gmail, with read-only access. A sma
 4. In the same project, turn on the **Gmail API**.
 5. In Supabase, open **Edge Functions > Secrets** and add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `OWNER_EMAIL` (the Gmail address that gets the GetYourGuide emails, the only one that can sign in).
 
-Never put the client secret in this repository or in a message. Until these are saved, the site uses the older sign-in, which lasts about an hour.
+Never put the client secret in this repository or in a message. 
+To disconnect, tap the bell, then **Sign out**. When the last device signs out, the server deletes the connection, the bookings and the notifications.
 
-To disconnect, tap the bell, then **Sign out**. When the last device signs out, the server deletes the connection and the notifications.
-
-The first visit on each device reads all your older booking emails once: the next tour's guests first, then the month you open, then the rest in the background. Google limits how much Gmail a site can read per minute, so the full history can take about four minutes. After that it only looks for new emails: every 45 seconds for guests and messages, every 5 minutes for money.
+The server reads your older emails once, which takes about 15 minutes after the first sign-in. After that it checks Gmail every minute. An open page collects anything new every 20 seconds, and **Refresh** checks Gmail at once.
 
 ## Transport tickets
 
@@ -40,11 +39,10 @@ Edit the `TOURS` list at the top of `core.js`.
 
 - `core.js` has shared helpers, tour colours and exchange rates.
 - `parse.js` turns the emails into bookings. Check it with `node test.js`.
-- `source.js` reads Gmail: bookings, guest messages, invoices and payments.
-- `data.js` builds the booking history used by Monthly and All time.
+- `store.js` signs in, collects what is new from the server and saves it on the device.
+- `data.js` works out every booking from those records.
 - `checkin.js`, `monthly.js` and `alltime.js` are the three pages. `main.js` switches between them and keeps them up to date.
 - `notes.js` is the bell and its list. `sw.js` shows notifications when the site is closed.
-- `server/` is the Supabase server: `setup.sql` for its tables and `index.ts` for the `zlix` function.
-- `base.js` is empty on purpose, so no booking data is published here.
+- `server/` is the Supabase server: `setup.sql` and `setup2.sql` for its tables, `index.ts` and `parse.js` for the `zlix` function.
 - `bump.js` stamps a new version on the page. Run `node bump.js` before each commit so phones pick up changes at once.
 - `phone.js` is libphonenumber-js (MIT), used to work out a guest's country from their phone number.
