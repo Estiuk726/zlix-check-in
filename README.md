@@ -41,6 +41,7 @@ Edit the `TOURS` list at the top of `core.js`.
 - `parse.js` turns the emails into bookings. Check it with `node test.js`.
 - `store.js` signs in, collects what is new from the server and saves it on the device.
 - `marks.js` saves check-ins and shares them between devices.
+- `costs.js` adds up transport tickets (500 forint per guest who booked with transport), guide payments and other costs.
 - `data.js` works out every booking from those records.
 - `checkin.js`, `monthly.js` and `alltime.js` are the three pages. `main.js` switches between them and keeps them up to date.
 - `notes.js` is the bell and its list. `sw.js` shows notifications when the site is closed.
