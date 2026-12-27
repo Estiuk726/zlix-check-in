@@ -160,3 +160,4 @@ body[data-locked] main,body[data-locked] .bar{display:none}
 @media(max-width:400px){.tile{padding:12px 9px}.tile span{font-size:13px;white-space:nowrap}.tile small{font-size:12px;letter-spacing:-.01em}}
 /* booking number */
 .rf{display:inline-flex;align-items:center;gap:7px;min-height:34px;margin:6px 0 0;padding:0 11px;border:0;border-radius:17px;background:var(--in);font-size:14px;position:relative}.rf::after{content:"";position:absolute;inset:-5px 0}.rf span{color:var(--dim)}.rf b{font-weight:600;letter-spacing:.02em}.rf .ic{width:15px;height:15px;color:var(--dim)}
+@media(max-width:345px){.rf span{display:none}}
