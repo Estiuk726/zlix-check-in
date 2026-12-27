@@ -1,10 +1,10 @@
 // Switching pages, refreshing and staying up to date.
-const ORDER=['check','month','all'];
+const ORDER=['check','month','costs','all'];
 const App={
   view:'check',
   put(v){this.view=v;document.body.dataset.view=v;document.querySelectorAll('[data-view-go]').forEach(b=>b.dataset.viewGo===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0);try{history.replaceState(null,'','#'+v)}catch{}this.draw();if(v==='check')Checkin.centre();if(v==='month')Monthly.centre();const p=document.querySelector('[data-page='+v+']');if(p)rise(p)},
   show(v){if(v===this.view)return scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});move(()=>this.put(v),ORDER.indexOf(v)>ORDER.indexOf(this.view)?'next':'prev')},
-  draw(){if(this.view==='check')Checkin.draw();if(this.view==='month')Monthly.draw();if(this.view==='all')AllTime.draw()},
+  draw(){if(this.view==='check')Checkin.draw();if(this.view==='month')Monthly.draw();if(this.view==='costs'){Monthly.draw();Costs.draw()}if(this.view==='all')AllTime.draw()},
   money(){this.draw()},
   status(){const lock=!Store.signedIn;document.body.toggleAttribute('data-locked',lock);$('login').hidden=!lock;Login.run(lock);if(lock)return;
     const old=Date.now()-Store.at>3e5,p=Store.total?(Store.total-Store.left)/Store.total:0;$('when').textContent=!Store.at?'Connecting':(old?'Last checked ':'Live, ')+hm(Store.at);$('when').dataset.s=old||Store.err==='net'?'old':'live';
@@ -36,7 +36,7 @@ begin();
 let today=local();
 setInterval(()=>{if(document.hidden)return;Store.sync();App.status();if(local()!==today){today=local();App.draw()}},2e4);
 // Check-ins from your other devices, every 5 seconds while you look at the guest list
-setInterval(()=>{if(!document.hidden&&App.view==='check')Marks.sync()},5e3);addEventListener('online',()=>Marks.sync());
+setInterval(()=>{if(!document.hidden&&(App.view==='check'||App.view==='costs'))Marks.sync()},5e3);addEventListener('online',()=>Marks.sync());
 const VERSION=document.querySelector('meta[name=version]').content,opened=Date.now();let next=false,looked=0;
 // A newer version online? Load it at a quiet moment: right after opening, or when you leave the page.
 async function update(){if(Date.now()-looked<3e4)return;looked=Date.now();try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),v=(t.match(/name="version" content="(\w+)"/)||[])[1];if(v&&v!==VERSION&&sessionStorage.getItem('tried')!==v){sessionStorage.setItem('tried',v);next=true;if(Date.now()-opened<5e3)location.reload()}}catch{}}

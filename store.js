@@ -22,7 +22,7 @@ const Store=(()=>{
   async function login(){const v=b64(crypto.getRandomValues(new Uint8Array(32)));raw('verifier',v);location.href=S+'/login?c='+b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))}
   async function arrive(){if(!came)return'';if(!came.startsWith('ok.'))return came;const v=raw('verifier');raw('verifier',null);if(!v)return'failed';
     try{const j=await ask('session',{code:came.slice(3),verifier:v},'');session=j.session;raw('session',session);return'in'}catch{return'failed'}}
-  function wipe(){clearTimeout(timer);book={seq:0,rows:{}};st={};notes=[];err=null;ver++;try{for(const k of Object.keys(localStorage))if(/^(book|state|notes|seen|mq|mseq|marks-.*)$/.test(k))localStorage.removeItem(k)}catch{}}
+  function wipe(){clearTimeout(timer);book={seq:0,rows:{}};st={};notes=[];err=null;ver++;try{for(const k of Object.keys(localStorage))if(/^(book|state|notes|seen|mq|mseq|mcost|marks-.*)$/.test(k))localStorage.removeItem(k)}catch{}}
   const leave=()=>{if(session)ask('logout',{}).catch(()=>{});session='';raw('session',null);wipe();tell()};
   const of=k=>Object.entries(book.rows).filter(([,x])=>x[0]===k).map(([id,x])=>({...x[1],id}));
   let memo={};const list=k=>{if(memo.v!==ver)memo={v:ver};return memo[k]=memo[k]||of(k)};

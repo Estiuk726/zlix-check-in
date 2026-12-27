@@ -55,6 +55,7 @@ function draw(){
   $('arc').innerHTML='<defs><radialGradient id="gl"><stop offset=".3" stop-color="#0099ff" stop-opacity=".75"/><stop offset="1" stop-color="#0099ff" stop-opacity="0"/></radialGradient></defs>'+Array.from({length:41},(_,i)=>{const v=wide*i/40;return ci(pos(v),4.1,v<=done?'var(--up)':v<=t?'var(--book)':v<=fc?'var(--fc)':'#3a3e45')}).join('')+ci(pos(G),6.4,'var(--gold)',' stroke="#101114" stroke-width="2.5"')+ci(pos(t),19,'url(#gl)')+ci(pos(t),8.5,'#fff')+ci(pos(t),3.2,'var(--blue)');
   for(const[i,v]of[['ke',done],['kb',t],['kp',fc]]){dots($(i+'d'),short(v));const p=v/G;$(i+'c').textContent=(p<1?Math.min(99,Math.round(p*100)):Math.round(p*100))+'% of goal';$(i+'b').replaceChildren(...Array.from({length:12},(_,j)=>el('i',{className:j<Math.round(Math.min(1,p)*12)?'y':''})))}
   $('fg').textContent='Goal '+f(G);
+  const K0=Costs.sum(M),T0=r3(total(M).v);$('mLeft').textContent=(T0<K0.all?'−':'')+Costs.fx(T0-K0.all);$('mLeftS').textContent=K0.all?Costs.minus(K0.all)+' for tickets'+(K0.guide?' and guides':K0.other?' and other costs':''):'No costs yet';
   $('taka').value=set.taka;$('takav').textContent='৳'+set.taka.toFixed(2);
   
   // Control panel
@@ -94,4 +95,7 @@ $('mP').onclick=()=>move(()=>go(moveMonth(M,-1)),'prev');$('mN').onclick=()=>mov
 {const s=$('ch'),mv=e=>{const q=s.getBoundingClientRect();plot(Math.min(N,Math.max(1,Math.round((e.clientX-q.left-2)/(q.width-48)*(N-1))+1)))};s.onpointerdown=mv;s.onpointermove=mv;s.onpointerleave=e=>{if(e.pointerType==='mouse')plot()};
 s.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();plot(Math.min(N,Math.max(1,chart.h+d)))}}}
 new ResizeObserver(()=>plot(chart&&chart.h)).observe($('ch'));
-return{draw,go,centre}})();
+// What a month brings in: the invoice once there is one, otherwise all bookings
+const total=m=>{const bill=invoiced(m),over=m<local().slice(0,7);return{over,v:bill?bill.eur*set.rate:Object.values(Data.B).reduce((s,b)=>s+(b.c||!b.day.startsWith(m)?0:net(b.price)),0)}};
+$('mCost').onclick=()=>App.show('costs');
+return{draw,go,centre,total,get month(){return M}}})();
