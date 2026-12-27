@@ -48,7 +48,7 @@ function draw(){
   $('s1').textContent=f(P[best].v);$('s1l').textContent='Best day, '+best+' '+mon;$('s2').textContent=f(mean);$('s3').textContent=P.reduce((x,d)=>x+d.n,0);$('s4').textContent=can+' of '+dec.length;
   const sum=Object.values(W).reduce((x,z)=>x+z.v,0)||1;$('mTours').replaceChildren(...Object.entries(W).sort((x,y)=>y[1].v-x[1].v).map(([t,z])=>share(t,z.v,many(z.n,'booking'),z.v/sum)));
   $('mT').textContent=monthName(M);$('mN').disabled=M>=lastMonth();$('mP').disabled=M<=firstMonth();loading();
-  $('upc').hidden=over;$('fcx').hidden=over;for(const i of['rDem','rExt'])$(i).hidden=over;$('go-tours').textContent=over?'Details':'Tours';$('cap').textContent=over?'forint, final':'forint, all tours booked';
+  $('upc').hidden=over;$('fcx').hidden=over;for(const i of['rDem','rExt'])$(i).hidden=over;$('cap').textContent=over?'forint, final':'forint, all tours booked';
   for(const[i,v]of[['e',done],['b',t],['p',q(.5)]]){$('k'+i).textContent=tk(v);$('k'+i+'f').textContent=f(v)}
   const fc=q(.5),wide=Math.max(G*1.12,t*1.06,fc*1.04),pos=v=>{const a=Math.PI*(1-Math.min(1,Math.max(0,v/wide)));return[150+136*Math.cos(a),148-136*Math.sin(a)]},ci=([x,y],R,c,x2='')=>'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+R+'" fill="'+c+'"'+x2+'/>';
   $('arc').innerHTML='<defs><radialGradient id="gl"><stop offset=".3" stop-color="#0099ff" stop-opacity=".75"/><stop offset="1" stop-color="#0099ff" stop-opacity="0"/></radialGradient></defs>'+Array.from({length:41},(_,i)=>{const v=wide*i/40;return ci(pos(v),4.1,v<=done?'var(--up)':v<=t?'var(--book)':v<=fc?'var(--fc)':'#3a3e45')}).join('')+ci(pos(G),6.4,'var(--gold)',' stroke="#101114" stroke-width="2.5"')+ci(pos(t),19,'url(#gl)')+ci(pos(t),8.5,'#fff')+ci(pos(t),3.2,'var(--blue)');
@@ -88,7 +88,7 @@ function centre(){const box=$('wk'),b=chart&&box.children[chart.today-1];if(b)bo
 const go=m=>{M=m;N=daysIn(m);chart=null;draw()};
 const put=(key,v)=>{set[key]=v;App.money()};
 $('goal').oninput=e=>put('goal',+e.target.value);$('taka').oninput=e=>put('taka',+e.target.value);$('rate').oninput=e=>put('rate',+e.target.value);$('exm').onclick=()=>put('extra',Math.max(0,set.extra-1));$('exp').onclick=()=>put('extra',Math.min(30,set.extra+1));
-document.querySelectorAll('[data-demand]').forEach(b=>b.onclick=()=>put('demand',+b.dataset.demand));$('big').onclick=()=>put('big',!set.big);$('reset').onclick=()=>{Object.assign(set,SET0);App.money()};
+document.querySelectorAll('[data-demand]').forEach(b=>b.onclick=()=>put('demand',+b.dataset.demand));$('big').onclick=()=>put('big',!set.big);$('pan').addEventListener('beforetoggle',e=>{if(e.newState==='open'&&innerWidth>899)e.preventDefault()});$('reset').onclick=()=>{Object.assign(set,SET0);App.money()};
 $('mP').onclick=()=>move(()=>go(moveMonth(M,-1)),'prev');$('mN').onclick=()=>move(()=>go(moveMonth(M,1)),'next');
 {const s=$('ch'),mv=e=>{const q=s.getBoundingClientRect();plot(Math.min(N,Math.max(1,Math.round((e.clientX-q.left-2)/(q.width-48)*(N-1))+1)))};s.onpointerdown=mv;s.onpointermove=mv;s.onpointerleave=e=>{if(e.pointerType==='mouse')plot()};
 s.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();plot(Math.min(N,Math.max(1,chart.h+d)))}}}

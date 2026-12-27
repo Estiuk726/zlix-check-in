@@ -24,7 +24,6 @@ const WHY={denied:'Google sign-in was cancelled.',wrong:'That is a different Goo
 $('lgo').onclick=()=>{go(true,'Opening Google');Store.login();setTimeout(()=>go(false,'Sign in with Google'),6e3)};
 addEventListener('signedout',()=>say('The connection to Gmail ended. Sign in to connect it again.'));
 document.querySelectorAll('[data-view-go]').forEach(b=>b.onclick=()=>App.show(b.dataset.viewGo));
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>move(()=>{document.body.dataset.tab=b.dataset.go;document.querySelectorAll('[data-go]').forEach(x=>x.setAttribute('aria-pressed',x===b));scrollTo(0,0)}));
 $('go').onclick=()=>App.refresh();
 // Redraw only when something really changed
 let drawn=0;Store.on(()=>{App.status();Notes.draw();if(drawn!==Store.ver+(Store.full?'f':'')+Store.left+(Store.err||'')){drawn=Store.ver+(Store.full?'f':'')+Store.left+(Store.err||'');if(Store.signedIn)App.draw()}});
