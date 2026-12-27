@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),TZ='Europe/Budapest',FEE=.3,DAY=864e5;
 // Each tour's colour and short name. Add a line here for a new tour; unknown tours get a spare colour.
 const TOURS=[
-  {match:/christmas/i,color:'#ff7f8a',deep:'#a32636',short:'Christmas Markets',full:'Budapest: Pest Side Christmas Markets Guided Walking Tour'},
+  {match:/christmas/i,color:'#ff7f8a',ring:'#ff4a5c',deep:'#a32636',short:'Christmas Markets',full:'Budapest: Pest Side Christmas Markets Guided Walking Tour'},
   {match:/bike/i,color:'#ffb25c',deep:'#935008',short:'E-Bike Tour',full:'Budapest: Complete E-Bike Tour of Buda & Pest Highlights'},
   {match:/highlights walk|parliament to buda/i,color:'#7aa7ff',deep:'#2454b8',short:'Highlights Walk',full:'Budapest Highlights Walking Tour: Parliament to Buda Castle'},
   {match:/food|tasting/i,color:'#ffd166',deep:'#7c5c00',short:'Food Tour'}];
@@ -32,7 +32,12 @@ const dots=(e,t)=>{let x=0,o='';for(const c of t){const g=FONT[c],w=c==='.'||c==
 
 const dm=(t,p={})=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('class','dm');s.setAttribute('aria-hidden','true');dots(s,String(t));return s};
 // One ring per day. 20 guests fills it.
-const ring=(num,n,color)=>{const c=2*Math.PI*21;return'<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="none" stroke="#25282e" stroke-width="2.6"/>'+(n?'<circle cx="23" cy="23" r="21" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="'+c*Math.min(1,n/20)+' '+c+'" transform="rotate(-90 23 23)"/>':'')+'<text x="23" y="23" dominant-baseline="central">'+num+'</text></svg>'};
+// A day's ring: 20 guests make it full. Parts are [guests, colour], drawn one after the other with a small gap.
+const ring=(num,parts)=>{const C=2*Math.PI*21,sum=parts.reduce((s,p)=>s+p[0],0),k=C/Math.max(20,sum),many=parts.length>1;let at=0;const one=(from,len,color)=>'<circle cx="23" cy="23" r="21" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="'+len.toFixed(2)+' '+C.toFixed(2)+'" transform="rotate('+(-90+from/C*360).toFixed(2)+' 23 23)"/>';
+  return'<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="none" stroke="#25282e" stroke-width="2.6"/>'+parts.map(([n,color])=>{const from=at,len=n*k;at+=len;return many?one(from+3.2,Math.max(.1,len-6.4),color):one(from,len,color)}).join('')+'<text x="23" y="23" dominant-baseline="central">'+num+'</text></svg>'};
+// The main walk is blue, and green once it is done. Any other tour keeps its own colour, so its days stand out.
+const MAIN='Highlights Walk',ringColor=t=>tour(t).ring||tour(t).color;
+const ringParts=(day,over)=>{const x=day||{};return Object.keys(x).sort((a,b)=>(b===MAIN)-(a===MAIN)).map(t=>[x[t],t===MAIN?'var(--'+(over?'up':'book')+')':ringColor(t)])};
 
 // Money. Prices are in euro; GetYourGuide keeps 30%.
 const RATE0=366.98,TAKA0=133.77,SET0={goal:1e6,rate:RATE0,taka:TAKA0,demand:1,extra:0,big:false};

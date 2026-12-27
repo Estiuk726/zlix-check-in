@@ -84,7 +84,8 @@ function loading(){const ok=Data.has(M),none=!ok&&!Object.values(Data.B).some(b=
   if(!ok)$('mLoad').replaceChildren(el('b',{},'Reading your emails'),el('p',{},'This happens only once. The numbers grow until it is done.'),progress())}
 function rings(){const{P,past,h,today}=chart,box=$('wk');
   if(box.dataset.m!==M){box.dataset.m=M;box.replaceChildren(...Array.from({length:N},(_,i)=>btn(()=>plot(i+1),{})));requestAnimationFrame(centre)}
-  [...box.children].forEach((b,j)=>{const i=j+1,n=P[i].n,on=i===h,d=M+'-'+String(i).padStart(2,'0');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',i+', '+(n?ppl(n):'no tours'));b.innerHTML=ring(i,n,'var(--'+(i>past?'book':'up')+')',on)+'<span>'+(d===local()?'Today':fmt(d,{weekday:'short'}))+'</span>'});
+  [...box.children].forEach((b,j)=>{const i=j+1,n=P[i].n,on=i===h,d=M+'-'+String(i).padStart(2,'0');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',i+', '+(n?ppl(n):'no tours'));b.innerHTML=ring(i,ringParts(Data.tours()[d],i<=past))+'<span>'+(d===local()?'Today':fmt(d,{weekday:'short'}))+'</span>'});
+  const seen=[...new Set(Array.from({length:N},(_,i)=>Object.keys(Data.tours()[M+'-'+String(i+1).padStart(2,'0')]||{})).flat())].filter(t=>t!==MAIN);$('rk').replaceChildren('Full ring: 20 guests',...seen.map(t=>{const e=el('span',{className:'rkc'},t);e.style.setProperty('--c',ringColor(t));return e}));
   $('sel').replaceChildren(el('b',{},fmt(M+'-'+String(h).padStart(2,'0'),{weekday:'long'})),P[h].n?', '+ppl(P[h].n)+', '+f(P[h].v):', no tours')}
 function centre(){const box=$('wk'),b=chart&&box.children[chart.today-1];if(b)box.scrollLeft=b.offsetLeft-box.offsetLeft-box.clientWidth/2+23}
 const go=m=>{M=m;N=daysIn(m);chart=null;draw()};

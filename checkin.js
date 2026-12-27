@@ -20,9 +20,8 @@ const nowTours=()=>{const s=new Set();for(const r in Data.B){const b=Data.B[r];i
 
 let stripFor='';
 function strip(){const t=local(),box=$('days'),n={},wait={},first=shift(day<shift(t,-6)||day>shift(t,24)?day:t,-6);for(const r in Data.B){const b=Data.B[r];if(!b.c){n[b.day]=(n[b.day]||0)+b.n;if(!isDone(b))wait[b.day]=1}}
-  n[day]=count(guests()).n;
   if(stripFor!==first){stripFor=first;box.replaceChildren(...Array.from({length:31},(_,i)=>{const d=shift(first,i),b=btn(()=>go(d),{});b.dataset.d=d;return b}));requestAnimationFrame(centre)}
-  for(const b of box.children){const d=b.dataset.d,on=d===day;b.setAttribute('aria-pressed',on);b.classList.toggle('now',d===t);b.setAttribute('aria-label',fmt(d,{weekday:'long',day:'numeric',month:'long'})+', '+(n[d]?ppl(n[d]):'no guests'));b.innerHTML=ring(+d.slice(8),n[d]||0,d<=t&&!wait[d]?'var(--up)':'var(--book)',on)+'<span>'+(d===t?'Today':d.endsWith('-01')?fmt(d,{month:'short'}):fmt(d,{weekday:'short'}))+'</span>'}}
+  for(const b of box.children){const d=b.dataset.d,on=d===day;b.setAttribute('aria-pressed',on);b.classList.toggle('now',d===t);b.setAttribute('aria-label',fmt(d,{weekday:'long',day:'numeric',month:'long'})+', '+(n[d]?Object.entries(Data.tours()[d]).map(([k,v])=>k+' '+ppl(v)).join(', '):'no guests'));b.innerHTML=ring(+d.slice(8),ringParts(Data.tours()[d],d<=t&&!wait[d]))+'<span>'+(d===t?'Today':d.endsWith('-01')?fmt(d,{month:'short'}):fmt(d,{weekday:'short'}))+'</span>'}}
 function centre(glide){const b=$('days'),s=b.querySelector('[aria-pressed=true]');if(s)b.scrollTo({left:s.offsetLeft-b.offsetLeft-b.clientWidth/2+s.offsetWidth/2,behavior:glide===true&&!calm.matches?'smooth':'instant'})}
 
 function draw(){
