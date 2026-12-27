@@ -10,9 +10,9 @@ const App={
     const old=Date.now()-Store.at>3e5,p=Store.total?(Store.total-Store.left)/Store.total:0;$('when').textContent=!Store.at?'Connecting':(old?'Last checked ':'Live, ')+hm(Store.at);$('when').dataset.s=old||Store.err==='net'?'old':'live';
     $('pg').hidden=Store.full;$('pg').style.setProperty('--p',Math.max(4,p*100)+'%')},
   // Refresh: ask Gmail now, and say what came of it
-  async refresh(){const b=$('go');if(b.dataset.s==='busy')return;b.dataset.s='busy';$('gt').textContent='Checking';const[n]=await Promise.all([Store.sync(true),new Promise(o=>setTimeout(o,500))]);if(!Store.signedIn){b.dataset.s='';return}
+  async refresh(){const b=$('go');if(b.dataset.s==='busy')return;b.dataset.s='busy';$('gt').textContent='Checking';Marks.sync();const[n]=await Promise.all([Store.sync(true),new Promise(o=>setTimeout(o,500))]);if(!Store.signedIn){b.dataset.s='';return}
     b.dataset.s=Store.err?'bad':'ok';$('gt').textContent=Store.err?(Store.err==='late'?'Gmail is busy':'No connection'):n?n+' new':'Up to date';clearTimeout(this.t);this.t=setTimeout(()=>{b.dataset.s='';$('gt').textContent='Refresh'},2200);update()},
-  leave(){Notes.off();Checkin.clear();Store.leave()}};
+  leave(){Notes.off();Checkin.clear();Marks.clear();Store.leave()}};
 // The login page: a dial for the hour of the day, in the same dots as the rest of the site
 const Login=(()=>{let t=0;const N=49;
   function tick(){const c=clock(),h=+c.slice(11,13)+c.slice(14)/60;dots($('lt'),c.slice(11));$('ld').textContent=fmt(c.slice(0,10),{weekday:'long',day:'numeric',month:'long'})+', Budapest';$('lh').textContent=h<5||h>=18?'Good evening':h<12?'Good morning':'Good afternoon';
@@ -36,8 +36,10 @@ begin();
 // While the page is open, collect what is new every 20 seconds, and at once when you come back to it
 let today=local();
 setInterval(()=>{if(document.hidden)return;Store.sync();App.status();if(local()!==today){today=local();App.draw()}},2e4);
+// Check-ins from your other devices, every 5 seconds while you look at the guest list
+setInterval(()=>{if(!document.hidden&&App.view==='check')Marks.sync()},5e3);addEventListener('online',()=>Marks.sync());
 const VERSION=document.querySelector('meta[name=version]').content,opened=Date.now();let next=false,looked=0;
 // A newer version online? Load it at a quiet moment: right after opening, or when you leave the page.
 async function update(){if(Date.now()-looked<3e4)return;looked=Date.now();try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),v=(t.match(/name="version" content="(\w+)"/)||[])[1];if(v&&v!==VERSION&&sessionStorage.getItem('tried')!==v){sessionStorage.setItem('tried',v);next=true;if(Date.now()-opened<5e3)location.reload()}}catch{}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(next&&!document.querySelector('dialog[open]'))location.reload();return}Store.sync(Date.now()-Store.at>9e4);update()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(next&&!document.querySelector('dialog[open]'))location.reload();return}Marks.sync();Store.sync(Date.now()-Store.at>9e4);update()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});update();

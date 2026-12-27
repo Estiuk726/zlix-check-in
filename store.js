@@ -4,8 +4,8 @@ const Store=(()=>{
   let session=raw('session'),book=ls.get('book')||{seq:0,rows:{}},st=ls.get('state')||{},notes=ls.get('notes')||[],busy='',err=null,ver=1,timer=0,again=false;
   for(const k of['history','mail','roster','inbox','slow','me','clientId','server'])raw(k,null); // from the older version
   const tell=()=>subs.forEach(f=>f());
-  async function ask(path,body,key=session){let r;const stop=new AbortController,t=setTimeout(()=>stop.abort(),25e3);
-    try{r=await fetch(S+'/'+path,{method:body?'POST':'GET',signal:stop.signal,headers:{Authorization:'Bearer '+key,...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body)})}catch{throw{code:'net'}}finally{clearTimeout(t)}
+  async function ask(path,body,key=session,base=S+'/'){let r;const stop=new AbortController,t=setTimeout(()=>stop.abort(),25e3);
+    try{r=await fetch(base+path,{method:body?'POST':'GET',signal:stop.signal,headers:{Authorization:'Bearer '+key,...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body)})}catch{throw{code:'net'}}finally{clearTimeout(t)}
     const j=await r.json().catch(()=>({}));if(r.ok)return j;if(r.status===401){if(key&&key===session){session='';raw('session',null);dispatchEvent(new Event('signedout'))}throw{code:'signin'}}throw{code:'net'}}
   // look: ask the server to check Gmail right now. Otherwise just collect what it already has. Returns how many new things came in.
   async function sync(look){if(!session)return 0;if(busy){if(look&&busy!=='look')again=true;return 0}busy=look?'look':'quiet';if(look)tell();let n=0;
@@ -22,7 +22,7 @@ const Store=(()=>{
   async function login(){const v=b64(crypto.getRandomValues(new Uint8Array(32)));raw('verifier',v);location.href=S+'/login?c='+b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))}
   async function arrive(){if(!came)return'';if(!came.startsWith('ok.'))return came;const v=raw('verifier');raw('verifier',null);if(!v)return'failed';
     try{const j=await ask('session',{code:came.slice(3),verifier:v},'');session=j.session;raw('session',session);return'in'}catch{return'failed'}}
-  function wipe(){clearTimeout(timer);book={seq:0,rows:{}};st={};notes=[];err=null;ver++;try{for(const k of Object.keys(localStorage))if(/^(book|state|notes|seen|marks-.*)$/.test(k))localStorage.removeItem(k)}catch{}}
+  function wipe(){clearTimeout(timer);book={seq:0,rows:{}};st={};notes=[];err=null;ver++;try{for(const k of Object.keys(localStorage))if(/^(book|state|notes|seen|mq|mseq|marks-.*)$/.test(k))localStorage.removeItem(k)}catch{}}
   const leave=()=>{if(session)ask('logout',{}).catch(()=>{});session='';raw('session',null);wipe();tell()};
   const of=k=>Object.entries(book.rows).filter(([,x])=>x[0]===k).map(([id,x])=>({...x[1],id}));
   let memo={};const list=k=>{if(memo.v!==ver)memo={v:ver};return memo[k]=memo[k]||of(k)};

@@ -6,7 +6,7 @@ One website to run tours sold on GetYourGuide. It has three pages:
 - **Monthly** shows what a month has earned, has booked and is likely to reach, with a goal and a control panel.
 - **All time** adds up every booking, cancellation, tour and forint since the first one.
 
-Sign in once and the site stays connected to Gmail, with read-only access. A small server in a private Supabase project keeps that connection, reads each GetYourGuide email once, and stores the bookings and guest messages encrypted. Devices only collect what is new. Check-ins are saved on the device you use. No guest or booking data is stored in this repository.
+Sign in once and the site stays connected to Gmail, with read-only access. A small server in a private Supabase project keeps that connection, reads each GetYourGuide email once, and stores the bookings and guest messages encrypted. Devices only collect what is new. Check-ins, ticket marks and notes are shared between your signed-in devices, also encrypted. No guest or booking data is stored in this repository.
 
 ## Put it online
 
@@ -40,9 +40,10 @@ Edit the `TOURS` list at the top of `core.js`.
 - `core.js` has shared helpers, tour colours and exchange rates.
 - `parse.js` turns the emails into bookings. Check it with `node test.js`.
 - `store.js` signs in, collects what is new from the server and saves it on the device.
+- `marks.js` saves check-ins and shares them between devices.
 - `data.js` works out every booking from those records.
 - `checkin.js`, `monthly.js` and `alltime.js` are the three pages. `main.js` switches between them and keeps them up to date.
 - `notes.js` is the bell and its list. `sw.js` shows notifications when the site is closed.
-- `server/` is the Supabase server: `setup.sql` and `setup2.sql` for its tables, `index.ts` and `parse.js` for the `zlix` function.
+- `server/` is the Supabase server: the `setup` files for its tables, `index.ts` and `parse.js` for the `zlix` function, and `marks.ts` for `zlix-marks`.
 - `bump.js` stamps a new version on the page. Run `node bump.js` before each commit so phones pick up changes at once.
 - `phone.js` is libphonenumber-js (MIT), used to work out a guest's country from their phone number.

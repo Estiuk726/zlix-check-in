@@ -1,6 +1,6 @@
 // The check-in page: one day's tours, guests, tickets and messages.
 const Checkin=(()=>{
-let day=local(),marks={},only='',show='',lastDay=0,popped='';
+let day=local(),marks,only='',show='',lastDay=0,popped='';
 const open=new Set();let seen=ls.get('seen')||{};
 if(+clock().slice(11,13)>=20)day=shift(day,1); // the next tour is tomorrow's
 
@@ -10,8 +10,8 @@ const dayOf=ref=>(Data.B[ref]||{}).day;
 const isNew=m=>m.at>(seen[m.ref]||0)&&m.at>Date.now()-3*DAY&&!((dayOf(m.ref)||'9')<local());
 const unread=()=>inbox().filter(isNew),read=ref=>{const L=inbox().filter(m=>m.ref===ref);if(L.length){seen[ref]=L[L.length-1].at;ls.set('seen',seen)}};
 
-function save(ref,patch){if(patch===null)delete marks[ref];else marks[ref]={...(marks[ref]||{}),...patch,at:Date.now()};popped=patch&&patch.here?ref:'';ls.set('marks-'+day,marks);draw();popped=''}
-function guests(){const g=Data.day(day).guests.slice();for(const k in marks)if(marks[k].manual)g.push({ref:k,...marks[k].manual});
+function save(ref,patch){popped=patch&&patch.here?ref:'';Marks.set(day,ref,patch);draw();popped=''}
+function guests(){marks=Marks.of(day);const g=Data.day(day).guests.slice();for(const k in marks)if(marks[k].manual)g.push({ref:k,...marks[k].manual});
   return g.sort((a,b)=>a.time.localeCompare(b.time)||a.tour.localeCompare(b.tour)||a.name.localeCompare(b.name))}
 // Ticket state per booking: '' still to give, 'given' handed over, 'own' they buy it themselves
 const ticket=m=>m.tix===true?'given':m.tix||'';
@@ -43,6 +43,7 @@ function draw(){
   // Alerts
   const A=$('alert'),K=[],box=(...k)=>K.push(el('div',{className:'c box'},...k));
   if(Store.err==='net'&&Date.now()-Store.at>3e5)box(el('p',{},'No connection right now. This is the list from '+when(Store.at)+'.'));
+  if(Marks.waiting)box(el('p',{},'No connection. Your check-ins are saved here and will reach your other devices by themselves.'));
   if(R.bad.length&&Store.full)box(el('p',{},'Some booking emails couldn’t be read. Check these in GetYourGuide: '+R.bad.join(', ')));
   // New messages, newest first, one per guest
   const by=new Map();[...newOnes].reverse().forEach(m=>by.has(m.ref)||by.set(m.ref,m));
@@ -76,7 +77,7 @@ function card(g){const m=marks[g.ref]||{},a=m.here||0,ph=digits(g),isOpen=open.h
   e.append(btn(()=>{if(isOpen)open.delete(g.ref);else{open.add(g.ref);read(g.ref)}draw()},{className:'dt2','aria-expanded':isOpen},isOpen?'Less':'Details'));
   return e}
 function go(d,ref){if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const dir=d===day?'':d>day?'next':'prev';
-  move(()=>{day=d;marks=ls.get('marks-'+d)||{};only=show='';open.clear();if(ref){open.add(ref);read(ref)}draw();centre()},dir);if(ref)setTimeout(()=>jump(ref),calm.matches?0:260)}
+  move(()=>{day=d;only=show='';open.clear();if(ref){open.add(ref);read(ref)}draw();centre()},dir);if(ref)setTimeout(()=>jump(ref),calm.matches?0:260)}
 $('dayIn').onchange=()=>go($('dayIn').value);
 const tourPick=()=>{const v=$('fTour').value,g=guests().find(x=>x.tour===v);if(g)$('fTime').value=g.time};
 $('bAdd').onclick=()=>{const L=[...new Set([...guests().map(g=>g.tour),...TOURS.map(t=>t.full).filter(Boolean)])].filter((n,i,A)=>A.findIndex(x=>tour(x).short===tour(n).short)===i);$('fTour').replaceChildren(...L.map(t=>el('option',{value:t},tour(t).short)));tourPick();$('dlg').showModal()};
@@ -84,5 +85,4 @@ $('fTour').onchange=tourPick;$('fX').onclick=()=>$('dlg').close();
 $('f').onsubmit=e=>{e.preventDefault();const n=Math.max(1,+$('fN').value||1);save('M'+Date.now(),{manual:{manual:true,name:$('fName').value.trim(),n,party:n+(n===1?' person':' people'),time:$('fTime').value,tour:$('fTour').value,transport:$('fT').value==='1'?n:0,phone:$('fP').value.trim()}});e.target.reset();$('dlg').close()};
 $('bCopy').onclick=async e=>{const b=e.currentTarget,L=[fmt(day,{weekday:'long',day:'numeric',month:'long'})];let k='';for(const g of guests()){if(g.time+g.tour!==k){k=g.time+g.tour;L.push('',g.time+' '+tour(g.tour).short)}const m=marks[g.ref]||{},pn=phoneOf(g.phone),x=ticket(m);L.push('- '+g.name+(pn.country?' ('+pn.country+')':'')+', '+g.party+(pn.nice?', '+pn.nice:'')+', '+(g.transport==null?'transport unknown':g.transport?g.transport+' with transport'+(x==='given'?', handed over':''):'without transport'+(x==='own'?', manages own ticket':''))+(m.no?', no-show':m.here?', '+m.here+' here':'')+(m.note?', '+m.note:''))}
   try{await navigator.clipboard.writeText(L.join('\n'));b.textContent='Copied'}catch{b.textContent='Copy not allowed'}setTimeout(()=>b.textContent='Copy the list',2000)};
-marks=ls.get('marks-'+day)||{};
-return{draw,centre,go,read,digits,wa,clear(){seen={};marks={};open.clear()},get day(){return day}}})();
+return{draw,centre,go,read,digits,wa,clear(){seen={};open.clear()},get day(){return day}}})();
