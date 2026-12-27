@@ -13,3 +13,6 @@ self.addEventListener('push',e=>e.waitUntil((async()=>{
   if(!N.length)return show(shown.length&&(await self.registration.getNotifications()).length?'Zlix is up to date':'Notifications are on',{body:'New bookings and messages will show here.',tag:'zlix',silent:true,data:'#bell'});
   for(const x of N)await show(x.title,{body:x.body,tag:x.id,timestamp:x.at,data:x.day?'#go='+x.day+'.'+(x.ref||''):'#bell'})})()));
 self.addEventListener('notificationclick',e=>{e.notification.close();const h=e.notification.data||'#bell';e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(async w=>{const p=w.find(x=>x.url.startsWith(self.registration.scope));if(p){p.postMessage(h);return p.focus()}return clients.openWindow(self.registration.scope+h)}))});
+// The phone gave this site a new address: tell the server, so nothing is missed
+self.addEventListener('pushsubscriptionchange',e=>e.waitUntil((async()=>{const o=e.oldSubscription,n=e.newSubscription||(o&&await self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:o.options.applicationServerKey}));if(!n)return;
+  const r=await(await caches.open('zlix')).match('/session');if(r)await fetch(API.replace('/notes','/push'),{method:'POST',headers:{Authorization:'Bearer '+await r.text(),'Content-Type':'application/json'},body:JSON.stringify({endpoint:n.endpoint})})})()));

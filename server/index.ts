@@ -181,20 +181,24 @@ async function vapid() {
   }
   return { pub: c.vapid_pub as string, key };
 }
-async function push(only?: string) {
+async function push(only?: string): Promise<number> {
   const { pub, key } = await vapid(), to = only ? [{ endpoint: only }] : await sql`select endpoint from zlix.push`;
-  await Promise.all(to.map(async ({ endpoint }: any) => {
+  const got = await Promise.all(to.map(async ({ endpoint }: any) => {
     const h = b64(te.encode('{"typ":"JWT","alg":"ES256"}')) + "." + b64(te.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1e3) + 36e3, sub: HOME })));
     const jwt = h + "." + b64(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, te.encode(h)));
     const r = await fetch(endpoint, { method: "POST", headers: { Authorization: `vapid t=${jwt}, k=${pub}`, TTL: "43200", Urgency: "high" } }).catch(() => null);
-    if (r && (r.status === 404 || r.status === 410)) await sql`delete from zlix.push where endpoint=${endpoint}`; else if (!r?.ok) console.error("push", r?.status);
+    console.log("push", new URL(endpoint).hostname, r?.status || "no answer", r && !r.ok ? (await r.text()).slice(0, 200) : "");
+    // The address no longer works. The app sees that when it opens, and signs up again with a new one.
+    if (r && [400, 401, 403, 404, 410].includes(r.status)) await sql`delete from zlix.push where endpoint=${endpoint}`;
+    return r?.status || 0;
   }));
+  return Math.max(0, ...got);
 }
 async function subscribe(me: string, b: any) {
   let u: URL; try { u = new URL(String(b.endpoint)); } catch { throw new Fail("endpoint"); }
   if (u.protocol !== "https:" || !/(^|\.)(googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/.test(u.hostname)) throw new Fail("endpoint");
   await vapid(); // first, because making new keys clears old subscriptions
-  await sql`insert into zlix.push values(${u.href}, ${me}) on conflict(endpoint) do update set session=excluded.session`; await push(u.href); return { ok: true };
+  await sql`insert into zlix.push values(${u.href}, ${me}) on conflict(endpoint) do update set session=excluded.session`; const status = await push(u.href); return { ok: status >= 200 && status < 300, status };
 }
 
 export async function handle(q: Request): Promise<Response> {
@@ -221,6 +225,8 @@ export async function handle(q: Request): Promise<Response> {
     if (at === "key") return send({ key: (await vapid()).pub });
     if (at === "push") return send(await subscribe(me, b));
     if (at === "resume") { const [r] = await sql`update zlix.push set session=${me} where endpoint=${String(b.endpoint || "")} returning endpoint`; return send({ on: !!r }); }
+    if (at === "test") { const [r] = await sql`select endpoint from zlix.push where endpoint=${String(b.endpoint || "")}`, status = r ? await push(r.endpoint) : 410; return send({ ok: status >= 200 && status < 300, status }); }
+    if (at === "quiet") { await sql`delete from zlix.push where endpoint=${String(b.endpoint || "")}`; return send({ ok: true }); }
     if (at === "logout") return send(await logout(me));
     return send({ error: "unknown" }, 404);
   } catch (e) { if (e instanceof Fail) return send({ error: e.code }, e.status); console.error(e); return send({ error: "server" }, 500); }

@@ -30,23 +30,27 @@ const Notes=(()=>{
     box.querySelectorAll('[data-nt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.nt===tab));box.dataset.tab=tab;
     const L=items(tab),out=[];let d='';for(const x of L.slice(0,50)){const n=dayName(x.at);if(n!==d)out.push(el('li',{className:'nd'},d=n));out.push(draws[tab](x))}
     $('ntL').replaceChildren(...(out.length?out:[el('li',{className:'ne'},el('b',{},EMPTY[tab][0]),el('p',{},EMPTY[tab][1]))]));
-    $('ntS').setAttribute('aria-checked',on);$('ntS').disabled=!!pushing;$('ntH').textContent=hint;$('ntH').hidden=!hint}
+    $('ntS').setAttribute('aria-checked',on);$('ntS').disabled=!!pushing;$('ntE').hidden=!on;$('ntH').textContent=hint;$('ntH').hidden=!hint}
   function pick(t){tab=t;if(mark[t]==null)mark[t]=Store.seen(t);const L=items(t);if(L.length&&L[0].at>Store.seen(t))Store.see(t,L[0].at);draw();$('ntL').scrollTop=0;rise($('ntL'))}
   function go(x){box.close();if(x.kind==='money')return App.show('all');const d=x.day||(Data.B[x.ref]||{}).day;if(d){if(App.view!=='check')App.show('check');Checkin.go(d,x.ref)}else window.open('https://supplier.getyourguide.com/','_blank','noopener')}
   function show(t){mark={};hint='';if(!box.open)box.showModal();pick(t||first())}
+  const FAIL={0:'No answer from the notification service. Check your signal and try again.'},why=j=>FAIL[j.status]||'Your phone’s notification service refused it (code '+j.status+'). Switch this off and on again.';
+  // Sign this device up. Runs when you switch it on, and again by itself if the address stopped working.
+  async function join(){const r=await navigator.serviceWorker.ready,{key}=await Store.ask('key',{}),raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    sub=await r.pushManager.getSubscription();if(sub)await sub.unsubscribe();sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
+    await keep('session',Store.key);await keep('shown',JSON.stringify(Store.notes.map(x=>x.id)));const j=await Store.ask('push',{endpoint:sub.endpoint});on=j.ok;if(!on)hint=why(j);return on}
   async function toggle(){hint='';
-    if(on){pushing='1';draw();try{if(sub)await sub.unsubscribe()}catch{}sub=null;on=false;pushing='';return draw()}
+    if(on){pushing='1';draw();ls.set('notify',0);try{if(sub){await Store.ask('quiet',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}}catch{}sub=null;on=false;pushing='';return draw()}
     if(!can||apple&&!home){hint='First add this site to your Home Screen: tap Share, then Add to Home Screen. Open Zlix from there and switch this on.';return draw()}
     if(Notification.permission==='denied'){hint='Notifications are blocked for this site. Allow them in your device’s settings first.';return draw()}
     pushing='1';draw();
-    try{if(await Notification.requestPermission()==='granted'){const r=await navigator.serviceWorker.ready,{key}=await Store.ask('key',{}),raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-        sub=await r.pushManager.getSubscription();if(sub)await sub.unsubscribe();sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
-        await keep('session',Store.key);await keep('shown',JSON.stringify(Store.notes.map(x=>x.id)));await Store.ask('push',{endpoint:sub.endpoint});on=true}}
+    try{if(await Notification.requestPermission()==='granted'){ls.set('notify',1);await join()}else hint='Notifications weren’t allowed. Tap the switch again and choose Allow.'}
     catch{hint='That didn’t work. Check your signal and try again.'}pushing='';draw()}
-  $('bell').onclick=()=>show();$('ntX').onclick=()=>box.close();box.onclick=e=>{if(e.target===box)box.close()};$('ntS').onclick=toggle;$('ntO').onclick=()=>{box.close();App.leave()};
+  async function test(){hint='Sending a test…';draw();try{const j=await Store.ask('test',{endpoint:sub?sub.endpoint:''});if(j.ok)hint='Sent. If nothing shows up in a few seconds, allow notifications for your browser in the phone’s settings.';else hint=await join()?'It had stopped working, so I connected it again and sent a new one.':hint}catch{hint='That didn’t work. Check your signal and try again.'}draw()}
+  $('bell').onclick=()=>show();$('ntX').onclick=()=>box.close();box.onclick=e=>{if(e.target===box)box.close()};$('ntS').onclick=toggle;$('ntE').onclick=test;$('ntO').onclick=()=>{box.close();App.leave()};
   box.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>pick(b.dataset.nt));
   const at=h=>{const m=(h||'').match(/^#go=(\d{4}-\d\d-\d\d)\.(\w*)$/);if(m){if(App.view!=='check')App.show('check');Checkin.go(m[1],m[2]||undefined)}else if(h==='#bell')show()};
   return{draw,at,
     async start(){if(!can)return;navigator.serviceWorker.addEventListener('message',e=>{if(typeof e.data==='string')at(e.data)});
-      if(Store.signedIn)try{const r=await navigator.serviceWorker.ready;sub=await r.pushManager.getSubscription();on=!!sub&&Notification.permission==='granted';if(on){await keep('session',Store.key);on=(await Store.ask('resume',{endpoint:sub.endpoint})).on}draw()}catch{}},
-    off(){if(sub)sub.unsubscribe().catch(()=>{});sub=null;on=false;keep('session',null);keep('shown',null)}}})();
+      if(Store.signedIn)try{const r=await navigator.serviceWorker.ready;sub=await r.pushManager.getSubscription();const ok=Notification.permission==='granted'&&(!!sub||ls.get('notify')===1);if(ok){await keep('session',Store.key);on=!!sub&&(await Store.ask('resume',{endpoint:sub.endpoint})).on;if(!on)await join()}draw()}catch{}},
+    off(){ls.set('notify',0);if(sub)sub.unsubscribe().catch(()=>{});sub=null;on=false;keep('session',null);keep('shown',null)}}})();
