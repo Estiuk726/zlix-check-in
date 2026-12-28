@@ -40,7 +40,7 @@ function draw(){
   $('tot').textContent=$('mt').textContent=f(t);dots($('totd'),r3(t).toLocaleString('en-US'));$('cgl').textContent=up?'Over goal':'Under goal';$('chg').textContent=(up?'▲ ':'▼ ')+f(g);$('mc').textContent=(up?'▲ ':'▼ ')+f(g)+(up?' over goal':' under goal');
   const need=Math.ceil(-g/net(35.2)),room=Math.floor(g/mean);$('say').textContent=!Data.has(M)?'Not all bookings are in yet.':over?(bill?'From GetYourGuide’s '+mon+' invoice, €'+bill.eur.toLocaleString('en-US')+'.':Data.full?'All '+mon+' tours are done.':'Still reading your '+mon+' bookings.'):up?(room?'You can lose '+room+' average booking'+(room===1?'':'s')+' and still be over.':'One cancellation could take you under.'):'You need '+need+' more booking'+(need===1?'':'s')+' of 2 people.';
   // Did GetYourGuide pay less than the bookings add up to?
-  const due=bill&&Data.full?Object.values(B).reduce((s,b)=>s+(inDec(b)?b.price*.7:0),0):0,owe=due-(bill?bill.eur:0);$('owe').hidden=!(owe>1);if(owe>1)$('owe').textContent='Your bookings add up to €'+due.toFixed(2)+', so €'+owe.toFixed(2)+' may be missing. Compare them on GetYourGuide.';
+  const due=bill&&Data.full?Object.values(B).reduce((s,b)=>s+(inDec(b)?b.price*.7:0),0):0,owe=due-(bill?bill.eur:0);$('owe').hidden=!(owe>1);if(owe>1)$('owe').textContent='That is €'+owe.toFixed(2)+' less than your bookings add up to. Check the invoice for a cancellation fee or a refunded guest.';
   $('mid').textContent=f(q(.5));$('lo').textContent=f(q(.1));$('hi').textContent=f(q(.9));
   // How much of the goal is reached. It keeps counting past 100%.
   const got=t/G;$('cgr').textContent='Goal reached';$('odds').textContent=Data.has(M)?(got<1?Math.min(99,Math.round(got*100)):Math.round(got*100))+'%':'Loading';
