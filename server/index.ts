@@ -91,7 +91,7 @@ const ent = (s: string) => s.replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (_, n)
 export const text = (h: string) => ent(h.replace(/<(style|head|script)[\s\S]*?<\/\1>/gi, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "\n")).replace(/[\u00a0\u2007\u2009\u202f]/g, " ").replace(/[\s\u034f\ufeff]*\n[\s\u034f\ufeff]*/g, "\n");
 export function describe(subject: string, from: string, t: string, plain: string) {
   const ref = (subject.match(/GYG[A-Z0-9]{6,}/) || t.match(/GYG[A-Z0-9]{6,}/) || [])[0] || null;
-  const ds = [...t.matchAll(/([A-Z][a-z]+) (\d{1,2}), (\d{4})(?:, | at )(\d{1,2}):(\d\d) ([AP])M/g)].filter((m) => MON.includes(m[1])), d = /change/i.test(subject) ? ds[ds.length - 1] : ds[0];
+  const ds = [...t.matchAll(/([A-Z][a-z]+) (\d{1,2}), (\d{4})(?:, | at )(\d{1,2}):(\d\d) ([AP])M/g)].filter((m) => MON.includes(m[1])), d = ds[0]; // a change lists the new date first, then the old one
   const day = d ? d[3] + "-" + String(MON.indexOf(d[1]) + 1).padStart(2, "0") + "-" + d[2].padStart(2, "0") : null, time = d ? String(+d[4] % 12 + (d[6] === "P" ? 12 : 0)).padStart(2, "0") + ":" + d[5] : "";
   const when = d ? +d[2] + " " + d[1].slice(0, 3) + " at " + time : "";
   const seg = t.split(/Number of participants/)[1]?.split(/Main customer|Language/)[0] || "";
