@@ -13,9 +13,11 @@ const unread=()=>inbox().filter(isNew),read=ref=>{const L=inbox().filter(m=>m.re
 function save(ref,patch){popped=patch&&patch.here?ref:'';Marks.set(day,ref,patch);draw();popped=''}
 function guests(){marks=Marks.of(day);const g=Data.day(day).guests.slice();for(const k in marks)if(marks[k].manual)g.push({ref:k,...marks[k].manual});
   return g.sort((a,b)=>a.time.localeCompare(b.time)||a.tour.localeCompare(b.tour)||a.name.localeCompare(b.name))}
-// Ticket state per booking: '' still to give, 'given' handed over, 'own' they buy it themselves
-const ticket=m=>m.tix===true?'given':m.tix||'';
-const count=G=>{const c={n:0,here:0,no:0,tix:0,given:0,own:0,msg:0};for(const g of G){const m=marks[g.ref]||{};c.n+=g.n;c.here+=m.here||0;if(m.no)c.no+=g.n;if(g.transport){if(ticket(m)==='given')c.given+=g.transport;else if(!m.no)c.tix+=g.transport}else if(g.transport===0&&!m.no)c.own+=g.n;if(inbox().some(x=>x.ref===g.ref))c.msg++}c.wait=Math.max(0,c.n-c.here-c.no);return c};
+// Ticket state per booking: '' still to give, 'given' handed over, 'own' they buy it themselves,
+// 'owe:2' you buy 2 for them and they pay later, 'paid:2' they paid you back. The last two never touch your costs.
+const ticket=m=>m.tix===true?'given':String(m.tix||'').split(':')[0],bought=(m,g)=>+String(m.tix).split(':')[1]||g.n;
+const fare=n=>(n*TICKET).toLocaleString('en-US')+' Ft'; // exact, not rounded to thousands
+const count=G=>{const c={n:0,here:0,no:0,tix:0,given:0,own:0,owe:0,msg:0};for(const g of G){const m=marks[g.ref]||{};c.n+=g.n;c.here+=m.here||0;if(m.no)c.no+=g.n;if(g.transport){if(ticket(m)==='given')c.given+=g.transport;else if(!m.no)c.tix+=g.transport}else if(ticket(m)==='owe')c.owe+=bought(m,g);else if(g.transport===0&&!m.no&&ticket(m)!=='paid')c.own+=g.n;if(inbox().some(x=>x.ref===g.ref))c.msg++}c.wait=Math.max(0,c.n-c.here-c.no);return c};
 const nowTours=()=>{const s=new Set();for(const r in Data.B){const b=Data.B[r];if(!b.c&&b.day>=shift(day,-7)&&b.day<=shift(day,14))s.add(b.t)}return s};
 
 let stripFor='';
@@ -38,7 +40,7 @@ function draw(){
   // Counters, which also filter the list
   const G=all.filter(g=>!only||g.time+'|'+g.tour===only),c=count(G),newOnes=unread(),mine=newOnes.filter(m=>G.some(g=>g.ref===m.ref)).length;
   const tile=(k,n,label,sub,cls)=>btn(()=>{show=show===k?'':k;draw()},{className:'tile'+(cls?' '+cls:''),'aria-pressed':show===k},el('span',{},label),dm(n),el('b',{className:'vh'},String(n)),el('small',{},sub));
-  $('tiles').hidden=!all.length;$('tiles').replaceChildren(tile('',c.n,'Guests',many(G.length,'booking')),tile('wait',c.wait,'To come',c.here+' here'),tile('tix',c.tix,'Tickets',c.own?c.own+' buy own':c.given+' handed'),tile('msg',c.msg,'Messages',mine?mine+' new':'none new',mine?'hot':''));
+  $('tiles').hidden=!all.length;$('tiles').replaceChildren(tile('',c.n,'Guests',many(G.length,'booking')),tile('wait',c.wait,'To come',c.here+' here'),tile('tix',c.tix,'Tickets',c.owe?c.owe+' unpaid':c.own?c.own+' buy own':c.given+' handed',c.owe?'due':''),tile('msg',c.msg,'Messages',mine?mine+' new':'none new',mine?'hot':''));
   // Alerts
   const A=$('alert'),K=[],box=(...k)=>K.push(el('div',{className:'c box'},...k));
   if(Store.err==='net'&&Date.now()-Store.at>3e5)box(el('p',{},'No connection right now. This is the list from '+when(Store.at)+'.'));
@@ -48,9 +50,12 @@ function draw(){
   const by=new Map();[...newOnes].reverse().forEach(m=>by.has(m.ref)||by.set(m.ref,m));
   if(by.size)K.unshift(el('section',{className:'c fresh'},el('h2',{},many(newOnes.length,'new message')),...[...by.values()].slice(0,3).map(m=>{const d=dayOf(m.ref),g=all.find(x=>x.ref===m.ref),ph=g&&digits(g);
     return el('div',{className:'fm'},btn(()=>{read(m.ref);show='';only='';open.add(m.ref);if(d&&d!==day)go(d,m.ref);else{draw();jump(m.ref)}},{className:'fb'},el('b',{},(g?g.name:m.who||'A guest')),el('span',{},(m.urgent?'Urgent, ':'')+when(m.at)+(d&&d!==day?', tour on '+fmt(d,{day:'numeric',month:'short'}):'')),el('q',{},m.text.length>160?m.text.slice(0,160)+'…':m.text)),el('div',{className:'fa'},ph?wa(ph,'Text'):null,ph?tel(ph):null,btn(()=>{read(m.ref);draw()},{className:'soft'},'Got it')))})));
+  // Tours that are over, but the ticket money hasn't come back yet
+  const due=Marks.owed().filter(x=>{const b=Data.B[x.ref];return b&&isDone({day:x.day,time:b.time})});
+  if(due.length)K.push(el('section',{className:'c owes'},el('h2',{},'Owed to you',el('b',{},fare(due.reduce((s,x)=>s+x.n,0)))),...due.map(x=>el('div',{className:'ow'},btn(()=>{show=only='';go(x.day,x.ref)},{},el('b',{},Data.B[x.ref].name||x.ref),el('span',{},many(x.n,'ticket')+', '+fare(x.n)+', '+fmt(x.day,{day:'numeric',month:'short'}))),btn(()=>{Marks.set(x.day,x.ref,{tix:'paid:'+x.n});draw()},{className:'soft','aria-label':(Data.B[x.ref].name||x.ref)+' paid'},'Paid')))));
   A.replaceChildren(...K);
   // Guests
-  const pass=g=>{const m=marks[g.ref]||{};return show==='wait'?(m.here||0)<g.n&&!m.no:show==='tix'?!!g.transport:show==='msg'?inbox().some(x=>x.ref===g.ref):true};
+  const pass=g=>{const m=marks[g.ref]||{};return show==='wait'?(m.here||0)<g.n&&!m.no:show==='tix'?!!g.transport||/^(owe|paid)$/.test(ticket(m)):show==='msg'?inbox().some(x=>x.ref===g.ref):true};
   const kids=deps.filter(x=>!only||x.k===only).map(x=>({...x,V:x.G.filter(pass)})).filter(x=>x.V.length).map(x=>{const s=el('section',{className:'dep'},el('h2',{},el('b',{},x.time),x.t.short),el('div',{className:'gs'},x.V.map(card)));s.style.setProperty('--c',x.t.color);s.style.setProperty('--g',x.t.deep);return s});
   if(!kids.length&&!wait)kids.push(el('div',{className:'c none'},el('h2',{},!all.length?'No bookings for this day':show==='wait'?'Everyone is here':show==='tix'?'No transport tickets on this tour':'No messages from these guests'),el('p',{className:'dim'},!all.length?'Last-minute bookings show up here on their own.':'')));
   if(wait)kids.push(el('div',{className:'gs sk','aria-label':'Loading your guests'},el('i'),el('i'),el('i')));
@@ -67,7 +72,11 @@ function card(g){const m=marks[g.ref]||{},a=m.here||0,ph=digits(g),isOpen=open.h
   if(last&&!isOpen)e.append(btn(()=>{read(g.ref);open.add(g.ref);draw()},{className:'say'+(isNew(last)?' new':'')},'“'+(last.text.length>140?last.text.slice(0,140)+'…':last.text)+'”',el('small',{},(isNew(last)?'New, ':'')+when(last.at)+(msgs.length>1?', '+(msgs.length-1)+' earlier':''))));
   e.append(el('div',{className:'act'},a?el('div',{className:'step'},btn(()=>save(g.ref,{here:a-1}),{'aria-label':'One fewer here'},ic('minus')),el('b',{},a+' of '+g.n),btn(()=>save(g.ref,{here:Math.min(g.n,a+1)}),{'aria-label':'One more here',disabled:a>=g.n},ic('plus'))):btn(()=>save(g.ref,{here:g.n,no:false}),{className:'go','aria-label':'Check in '+g.name},ic('check'),'Check in'),ph?tel(ph):null,ph?wa(ph,'Text'):null));
   if(g.transport)e.append(el('div',{className:'tk'+(k==='given'?' ok':'')},el('p',{},ic('bus'),k==='given'?many(g.transport,'ticket')+' handed over':'Give '+many(g.transport,'transport ticket')),btn(()=>save(g.ref,{tix:k==='given'?'':'given'}),{'aria-pressed':k==='given'},'Handed over')));
-  else if(g.transport===0)e.append(el('div',{className:'tk ok'},el('p',{},ic('bus'),'No ticket booked with you'),btn(()=>save(g.ref,{tix:k==='own'?'':'own'}),{'aria-pressed':k==='own'},'Manages own ticket')));
+  else if(g.transport===0&&(k==='owe'||k==='paid')){const n=bought(m,g),paid=k==='paid',set=v=>save(g.ref,{tix:v});
+    e.append(el('div',{className:'tk'+(paid?' ok':'')},el('p',{},ic(paid?'check':'bus'),paid?'Paid you back '+fare(n):'Owes you '+fare(n)),
+      paid||g.n<2?null:el('div',{className:'step'},btn(()=>set('owe:'+(n-1)),{'aria-label':'One ticket fewer',disabled:n<=1},ic('minus')),el('b',{},many(n,'ticket')),btn(()=>set('owe:'+(n+1)),{'aria-label':'One ticket more',disabled:n>=g.n},ic('plus'))),
+      paid?btn(()=>set('owe:'+n),{'aria-pressed':true},'Paid me back'):el('div',{className:'two'},btn(()=>set(''),{'aria-pressed':true},'I buy it'),btn(()=>set('paid:'+n),{'aria-pressed':false},'Paid me back'))))}
+  else if(g.transport===0)e.append(el('div',{className:'tk ok'},el('p',{},ic('bus'),'No ticket booked with you'),el('div',{className:'two'},btn(()=>save(g.ref,{tix:k==='own'?'':'own'}),{'aria-pressed':k==='own'},'Manages own'),btn(()=>save(g.ref,{tix:'owe:'+g.n}),{'aria-pressed':false},'I buy it'))));
   else e.append(el('p',{className:'nt2'},ic('bus'),'Transport unknown, check GetYourGuide'));
   if(isOpen){const note=el('input',{className:'note',id:'note-'+g.ref,placeholder:'Write a note',value:m.note||'','aria-label':'Note for '+g.name});note.dataset.d=day;
     note.onchange=()=>save(g.ref,{note:note.value.trim()});note.onblur=()=>setTimeout(draw,150);note.onkeydown=k=>{if(k.key==='Enter')note.blur()};

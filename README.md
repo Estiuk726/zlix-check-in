@@ -54,3 +54,7 @@ Edit the `TOURS` list at the top of `core.js`.
 - `server/` is the Supabase server: the `setup` files for its tables, `index.ts` and `parse.js` for the `zlix` function, and `marks.ts` for `zlix-marks`.
 - `bump.js` stamps a new version on the page. Run `node bump.js` before each commit so phones pick up changes at once.
 - `phone.js` is libphonenumber-js (MIT), used to work out a guest's country from their phone number.
+
+## Tickets you buy for a guest
+
+A guest without a ticket has two buttons: **Manages own** and **I buy it**. With the second, the guest owes you 500 Ft per ticket until you press **Paid me back**. Once the tour is over, unpaid tickets are listed under **Owed to you** on the Check-in page. None of this changes earnings or costs.

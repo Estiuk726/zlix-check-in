@@ -166,3 +166,6 @@ body[data-locked] main,body[data-locked] .bar{display:none}
 .rkc{display:inline-flex;align-items:center;gap:6px;margin-left:12px;white-space:nowrap}.rkc::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
 #owe{margin-top:10px;color:var(--gold);font-size:15px}
 #ntM,#ntQ{display:flex;align-items:center;gap:14px}#ntM[hidden],#ntQ[hidden]{display:none}#ntQ button{border:0;background:none;color:var(--book);font-weight:600;font-size:15px;min-height:44px;padding:0}
+/* tickets you buy for a guest who pays later */
+.tk button:disabled{opacity:.35}.tile.due small{color:var(--gold)}
+.owes{padding:18px}.owes h2{display:flex;justify-content:space-between;gap:12px}.owes h2 b{color:var(--gold);white-space:nowrap}.ow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.ow>button:first-child{border:0;background:none;padding:0;text-align:left;min-width:0;min-height:44px;overflow-wrap:anywhere}.ow span{display:block;color:var(--dim);font-size:14px}
