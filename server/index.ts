@@ -15,15 +15,15 @@ const random = () => b64(crypto.getRandomValues(new Uint8Array(32))), sha = asyn
 class Fail extends Error { constructor(public code: string, public status = 400) { super(code); } }
 
 // Google's keys are stored encrypted, with a key made from the client secret, so the database alone is useless
-const lock = async () => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", te.encode("zlix:" + SECRET())), "AES-GCM", false, ["encrypt", "decrypt"]);
+const lock = async (of = "zlix:") => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", te.encode(of + SECRET())), "AES-GCM", false, ["encrypt", "decrypt"]);
 const seal = async (s: string) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + "." + b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await lock(), te.encode(s))); };
-const open = async (s: string) => { const [iv, d] = s.split("."); return td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: un64(iv) }, await lock(), un64(d))); };
+const open = async (s: string, of?: string) => { const [iv, d] = s.split("."); return td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: un64(iv) }, await lock(of), un64(d))); };
 
-async function access(fresh = false): Promise<{ value: string; until: number }> {
+async function access(): Promise<{ value: string; until: number }> {
   const [c] = await sql`select * from zlix.conn where id=1`;
   if (!c?.refresh) throw new Fail("reconnect", 401);
   let refresh = "";
-  try { if (!fresh && c.access && c.access_until > Date.now() + 3e5) return { value: await open(c.access), until: c.access_until }; refresh = await open(c.refresh); } catch { throw new Fail("reconnect", 401); }
+  try { if (c.access && c.access_until > Date.now() + 3e5) return { value: await open(c.access), until: c.access_until }; refresh = await open(c.refresh); } catch { throw new Fail("reconnect", 401); }
   const r = await fetch(TOKEN, { method: "POST", body: new URLSearchParams({ client_id: ID(), client_secret: SECRET(), grant_type: "refresh_token", refresh_token: refresh }) }), j = await r.json().catch(() => ({}));
   if (j.error === "invalid_grant") { await sql`update zlix.conn set refresh=null, access=null, access_until=0 where id=1`; throw new Fail("reconnect", 401); }
   if (!r.ok || !j.access_token) throw new Fail("google", 502);
@@ -77,7 +77,7 @@ async function who(q: Request) {
 async function logout(me: string) {
   await sql`delete from zlix.sessions where hash=${me}`;
   const [{ n }] = await sql`select count(*)::int n from zlix.sessions`;
-  if (!n) { // last device: let go of Gmail completely
+  if (!n) { // last device: let go of Gmail completely. Costs, check-ins and the list of served guests stay.
     const [c] = await sql`delete from zlix.conn returning refresh`; await sql`delete from zlix.notes`; await sql`delete from zlix.mail`;
     if (c?.refresh) try { await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", body: new URLSearchParams({ token: await open(c.refresh) }) }); } catch { /* already gone */ }
   }
@@ -170,6 +170,31 @@ async function notes() {
   return { connected: !!c?.on, checked: c?.checked_at || 0, seen: c?.seen_at || 0, notes: await sql`select id,kind,ref,day,title,body,at from zlix.notes where kind<>'other' order by at desc limit 60` };
 }
 
+// Once an hour: write every guest whose tour is done to a list that can be read in Supabase
+async function served() {
+  const now = Date.now(), [go] = await sql`update zlix.conf set served_at=${now} where served_at < ${now - 36e5} and exists(select 1 from zlix.conn where listed) and not exists(select 1 from zlix.mail where k='todo') returning id`;
+  if (!go) return;
+  try {
+    const ev = await Promise.all((await sql`select data from zlix.mail where k='ev'`).map(async (x) => JSON.parse(await open(x.data)))), by: any = {}, M: any = {};
+    for (const e of ev.sort((a, b) => a.at - b.at)) (by[e.ref] = by[e.ref] || []).push(e);
+    for (const x of await sql`select ref, f, data from zlix.marks where f in ('here', 'no', 'note')`) try { (M[x.ref] = M[x.ref] || {})[x.f] = JSON.parse(await open(x.data, "zlix-marks:")); } catch { /* saved with an older secret */ }
+    // Budapest time three hours ago: a tour that started before that is done
+    const past = new Date(now - 108e5).toLocaleString("sv-SE", { timeZone: "Europe/Budapest" }).slice(0, 16), rows: any[] = [], off: string[] = [];
+    for (const ref in by) {
+      const E = by[ref], b = E.find((e: any) => e.kind === "book"); if (!b?.day || !b.n) continue;
+      const g = { day: b.day, time: b.time, n: b.n, tr: b.transport || 0, price: b.price || 0 };
+      for (const e of E) if (e.kind === "change" && e.day) { g.day = e.day; g.time = e.time; if (e.n && e.n !== g.n) { g.tr = g.tr === g.n ? e.n : Math.min(g.tr, e.n); g.price = g.price / g.n * e.n; g.n = e.n; } }
+      if (E.some((e: any) => e.kind === "cancel") || g.day + " " + g.time > past) { off.push(ref); continue; }
+      const m = M[ref] || {}, t = b.tour || "", cents = (x: number) => Math.round(x * 100) / 100;
+      rows.push({ tour_date: g.day, tour_time: g.time, tour: /christmas/i.test(t) ? "Christmas Markets" : /bike/i.test(t) ? "E-Bike Tour" : /parliament to buda|highlights/i.test(t) ? "Highlights Walk" : t.slice(0, 80), guest: b.name || "", phone: b.phone || null, language: b.tourLang || b.lang || null, guests: g.n, with_transport: g.tr, price_eur: cents(g.price), your_share_eur: cents(g.price * .7), checked_in: m.here ?? null, no_show: !!m.no, note: m.note || null, booking: ref });
+    }
+    await sql.begin(async (t) => {
+      if (off.length) await t`delete from zlix.served_guests where booking = any(${off}::text[])`;
+      for (let i = 0; i < rows.length; i += 500) await t`insert into zlix.served_guests ${t(rows.slice(i, i + 500))} on conflict(booking) do update set tour_date=excluded.tour_date, tour_time=excluded.tour_time, tour=excluded.tour, guest=excluded.guest, phone=excluded.phone, language=excluded.language, guests=excluded.guests, with_transport=excluded.with_transport, price_eur=excluded.price_eur, your_share_eur=excluded.your_share_eur, checked_in=coalesce(excluded.checked_in, zlix.served_guests.checked_in), no_show=excluded.no_show, note=excluded.note`;
+    });
+  } catch (e) { console.error("served", e); }
+}
+
 // ---- Phone notifications. The push itself is empty: the phone then asks this server what is new, so no guest data passes through others.
 async function vapid() {
   let [c] = await sql`select vapid_pub, vapid_key from zlix.conf where id=1`, key: CryptoKey | null = null;
@@ -214,11 +239,10 @@ export async function handle(q: Request): Promise<Response> {
       return send({ error: "unknown" }, 404);
     }
     if (q.method !== "POST") return send({ error: "unknown" }, 404);
-    if (at === "cron") { const [c] = await sql`select cron_key from zlix.conf`; if (await sha(q.headers.get("x-cron") || "") !== await sha(c.cron_key)) throw new Fail("session", 401); await check(40); return send({ ok: true }); }
+    if (at === "cron") { const [c] = await sql`select cron_key from zlix.conf`; if (await sha(q.headers.get("x-cron") || "") !== await sha(c.cron_key)) throw new Fail("session", 401); await check(40); await served(); return send({ ok: true }); }
     const b = await q.json().catch(() => ({}));
     if (at === "session") return send(await session(b));
     const me = await who(q);
-    if (at === "token") { const t = await access(b.fresh === true); return send({ value: t.value, until: t.until }); }
     if (at === "sync") return send(await sync(+b.after || 0));
     if (at === "check") { let late = false; try { await check(0); } catch (e) { if (!(e instanceof Fail) || e.status === 401) throw e; late = true; } return send({ ...await sync(+b.after || 0), late, ...(b.after === undefined ? await notes() : {}) }); }
     if (at === "seen") { if (["msg", "book", "gyg"].includes(b.tab)) await sql`update zlix.conn set seen=seen || jsonb_build_object(${b.tab}::text, ${Math.min(Date.now(), +b.at || 0)}::bigint) where id=1`; else await sql`update zlix.conn set seen_at=greatest(seen_at, ${Math.min(Date.now(), +b.at || 0)}) where id=1`; return send({ ok: true }); }
@@ -227,6 +251,7 @@ export async function handle(q: Request): Promise<Response> {
     if (at === "resume") { const [r] = await sql`update zlix.push set session=${me} where endpoint=${String(b.endpoint || "")} returning endpoint`; return send({ on: !!r }); }
     if (at === "test") { const [r] = await sql`select endpoint from zlix.push where endpoint=${String(b.endpoint || "")}`, status = r ? await push(r.endpoint) : 410; return send({ ok: status >= 200 && status < 300, status }); }
     if (at === "quiet") { await sql`delete from zlix.push where endpoint=${String(b.endpoint || "")}`; return send({ ok: true }); }
+    if (at === "others") return send({ out: (await sql`delete from zlix.sessions where hash<>${me} returning hash`).length });
     if (at === "logout") return send(await logout(me));
     return send({ error: "unknown" }, 404);
   } catch (e) { if (e instanceof Fail) return send({ error: e.code }, e.status); console.error(e); return send({ error: "server" }, 500); }

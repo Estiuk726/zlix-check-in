@@ -23,7 +23,13 @@ Sign in once and the site stays connected to Gmail, with read-only access. A sma
 5. In Supabase, open **Edge Functions > Secrets** and add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `OWNER_EMAIL` (the Gmail address that gets the GetYourGuide emails, the only one that can sign in).
 
 Never put the client secret in this repository or in a message. 
-To disconnect, tap the bell, then **Sign out**. When the last device signs out, the server deletes the connection, the bookings and the notifications.
+To disconnect, tap the bell, then **Sign out**. When the last device signs out, the server deletes the connection, the bookings and the notifications. Your costs, check-ins and the list of served guests stay. **Other devices** in the same place signs out every device except the one you hold, for example when a phone is lost.
+
+Costs and check-ins are copied every night and kept for 30 days, in `zlix.marks_backup`. They are encrypted with a key made from the client secret, so keep that secret the same.
+
+## Guests you have served
+
+Every hour the server writes the guests of finished tours to one table. In Supabase open **Table Editor**, choose the schema **zlix** and open **served_guests**. It is readable there without the site, so only share your Supabase login with people who may see guest details.
 
 The server reads your older emails once, which takes about 15 minutes after the first sign-in. After that it checks Gmail every minute. An open page collects anything new every 20 seconds, and **Refresh** checks Gmail at once.
 

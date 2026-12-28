@@ -1,6 +1,6 @@
 // The bell: three sections (guest messages, bookings, GetYourGuide) and notifications on the phone.
 const Notes=(()=>{
-  let on=false,sub=null,tab='msg',mark={},pushing='',hint='';const box=$('notes');
+  let on=false,sub=null,tab='msg',mark={},pushing='',hint='',leaving=false;const box=$('notes');
   const TAB={message:'msg',booking:'book',cancel:'book',change:'book'},of=x=>TAB[x.kind]||'gyg';
   const LOOK={booking:['plus','var(--up)'],cancel:['x','var(--down)'],change:['edit','var(--gold)'],care:['help','var(--fc)'],alert:['help','var(--down)'],review:['star','var(--gold)'],money:['card','var(--up)']};
   const can='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window,apple=/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,home=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
@@ -30,10 +30,10 @@ const Notes=(()=>{
     box.querySelectorAll('[data-nt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.nt===tab));box.dataset.tab=tab;
     const L=items(tab),out=[];let d='';for(const x of L.slice(0,50)){const n=dayName(x.at);if(n!==d)out.push(el('li',{className:'nd'},d=n));out.push(draws[tab](x))}
     $('ntL').replaceChildren(...(out.length?out:[el('li',{className:'ne'},el('b',{},EMPTY[tab][0]),el('p',{},EMPTY[tab][1]))]));
-    $('ntS').setAttribute('aria-checked',on);$('ntS').disabled=!!pushing;$('ntE').hidden=!on;$('ntH').textContent=hint;$('ntH').hidden=!hint}
+    $('ntS').setAttribute('aria-checked',on);$('ntS').disabled=!!pushing;$('ntE').hidden=!on;$('ntH').textContent=hint;$('ntH').hidden=!hint;$('ntM').hidden=leaving;$('ntQ').hidden=!leaving;$('ntO').textContent=leaving?'Cancel':'Sign out'}
   function pick(t){tab=t;if(mark[t]==null)mark[t]=Store.seen(t);const L=items(t);if(L.length&&L[0].at>Store.seen(t))Store.see(t,L[0].at);draw();$('ntL').scrollTop=0}
   function go(x){box.close();if(x.kind==='money')return App.show('all');const d=x.day||(Data.B[x.ref]||{}).day;if(d){if(App.view!=='check')App.show('check');Checkin.go(d,x.ref)}else window.open('https://supplier.getyourguide.com/','_blank','noopener')}
-  function show(t){mark={};hint='';if(!box.open)box.showModal();pick(t||first())}
+  function show(t){mark={};hint='';leaving=false;if(!box.open)box.showModal();pick(t||first())}
   const FAIL={0:'No answer from the notification service. Check your signal and try again.'},why=j=>FAIL[j.status]||'Your phone’s notification service refused it (code '+j.status+'). Switch this off and on again.';
   // Sign this device up. Runs when you switch it on, and again by itself if the address stopped working.
   async function join(){const r=await navigator.serviceWorker.ready,{key}=await Store.ask('key',{}),raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -47,7 +47,9 @@ const Notes=(()=>{
     try{if(await Notification.requestPermission()==='granted'){ls.set('notify',1);await join()}else hint='Notifications weren’t allowed. Tap the switch again and choose Allow.'}
     catch{hint='That didn’t work. Check your signal and try again.'}pushing='';draw()}
   async function test(){hint='Sending a test…';draw();try{const j=await Store.ask('test',{endpoint:sub?sub.endpoint:''});if(j.ok)hint='Sent. If nothing shows up in a few seconds, allow notifications for your browser in the phone’s settings.';else hint=await join()?'It had stopped working, so I connected it again and sent a new one.':hint}catch{hint='That didn’t work. Check your signal and try again.'}draw()}
-  $('bell').onclick=()=>show();$('ntX').onclick=()=>box.close();box.onclick=e=>{if(e.target===box)box.close()};$('ntS').onclick=toggle;$('ntE').onclick=test;$('ntO').onclick=()=>{box.close();App.leave()};
+  $('bell').onclick=()=>show();$('ntX').onclick=()=>box.close();box.onclick=e=>{if(e.target===box)box.close()};$('ntS').onclick=toggle;$('ntE').onclick=test;$('ntO').onclick=()=>{leaving=!leaving;hint=leaving?'Which device should sign out?':'';draw()};
+  $('ntT').onclick=async()=>{hint='Signing out…';draw();try{await App.leave();leaving=false;box.close()}catch{hint='No connection. Try again when you are online, so nothing is lost.'}draw()};
+  $('ntA').onclick=async()=>{hint='Signing out your other devices…';draw();try{const{out}=await Store.ask('others',{});leaving=false;hint=out?many(out,'other device')+' signed out.':'No other device is signed in.'}catch{hint='That didn’t work. Check your signal and try again.'}draw()};
   box.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>pick(b.dataset.nt));
   const at=h=>{const m=(h||'').match(/^#go=(\d{4}-\d\d-\d\d)\.(\w*)$/);if(m){if(App.view!=='check')App.show('check');Checkin.go(m[1],m[2]||undefined)}else if(h==='#bell')show()};
   return{draw,at,

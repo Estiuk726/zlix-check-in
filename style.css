@@ -164,3 +164,5 @@ body[data-locked] main,body[data-locked] .bar{display:none}
 .tabs button{background:none!important;z-index:1;transition:color .15s,scale .12s}#pill{position:absolute;left:0;top:var(--tp);bottom:var(--tp);width:0;border-radius:25px;background:#fff;--tp:6px}#pill[data-on]{transition:transform .22s cubic-bezier(.3,.9,.3,1),width .22s cubic-bezier(.3,.9,.3,1)}@media(min-width:900px){.tabs{position:relative}#pill{--tp:4px;border-radius:22px}}
 /* which colour is which tour */
 .rkc{display:inline-flex;align-items:center;gap:6px;margin-left:12px;white-space:nowrap}.rkc::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+#owe{margin-top:10px;color:var(--gold);font-size:15px}
+#ntM,#ntQ{display:flex;align-items:center;gap:14px}#ntM[hidden],#ntQ[hidden]{display:none}#ntQ button{border:0;background:none;color:var(--book);font-weight:600;font-size:15px;min-height:44px;padding:0}

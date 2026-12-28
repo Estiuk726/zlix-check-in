@@ -16,12 +16,15 @@ function guess(now){
   const books=(d,t)=>of(d).reduce((s,b)=>s+(b.at<=t&&!(b.c&&b.cat<=t)?b.price:0),0),end=d=>of(d).reduce((s,b)=>s+(b.c?0:b.price),0);
   // This month's finished days, or the last 31 days when the month is young
   const last=late?today:shift(today,-1),pool=[];for(let q=key(1);q<=last&&q<=key(N);q=shift(q,1))pool.push(q);if(pool.length<10){pool.length=0;const o=all.reduce((x,b)=>b.day<x?b.day:x,'9');for(let q=shift(last,-30);q<=last;q=shift(q,1))if(q>=o)pool.push(q)}
-  const days=[];if(dn>N)return{Q:[],tot:[0]};
+  const days=[];if(dn>N)return{Q:[],young:false,tot:[0]};
   for(let d=Math.max(1,dn+(late&&cur===M?1:0));d<=N;d++){const have=end(key(d)),s=[];for(const q of pool)s.push(Math.max(-have,end(q)-books(q,T-(Date.parse(key(d)+'T12:00Z')-Date.parse(q+'T12:00Z')))));if(s.length)days.push({d,s})}
+  // A young month borrows its pace from the days before it. So first see how much is booked for it compared with
+  // those days at the same stage, and scale by that. 200 euros count as "the same as before", as few bookings say little.
+  let pace=1;const young=pool.some(q=>q<key(1));if(young){let have=200,then=200;for(let d=1;d<=14;d++){const k=key(d),gone=k<=last;have+=gone?end(k):books(k,T);const old=pool.filter(q=>q<key(1));then+=old.reduce((s,q)=>s+(gone?end(q):books(q,T-(Date.parse(k)-Date.parse(q)))),0)/old.length}pace=Math.min(1.3,have/then)}
   let seed=7;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647};
-  const R=4000,paths=[];for(let i=0;i<R;i++){let c=0;paths.push(days.map(x=>{const v=x.s[Math.floor(rnd()*x.s.length)];return c+=v>0?v*set.demand:v}))}
+  const R=4000,paths=[];for(let i=0;i<R;i++){let c=0;const P=young?pace*Math.exp((rnd()+rnd()+rnd()-1.5)*1.2):1;paths.push(days.map(x=>{const v=x.s[Math.floor(rnd()*x.s.length)];return c+=v>0?v*set.demand*P:v*Math.min(1,P)}))}
   const Q=days.map((x,j)=>{const a=paths.map(p=>p[j]).sort((u,v)=>u-v);return{d:x.d,lo:a[R*.1],mid:a[R*.5],hi:a[R*.9]}});
-  return{Q,tot:paths.map(p=>p[p.length-1]||0)}}
+  return{Q,young,tot:paths.map(p=>p[p.length-1]||0)}}
 
 function draw(){
   B=Data.B;const now=clock(),cur=now.slice(0,7),over=M<cur,bill=invoiced(M),lost=[],mon=fmt(M+'-15',{month:'long'}),mo=fmt(M+'-15',{month:'short'});
@@ -36,10 +39,12 @@ function draw(){
   document.documentElement.dataset.trend=up?'up':'down';
   $('tot').textContent=$('mt').textContent=f(t);dots($('totd'),r3(t).toLocaleString('en-US'));$('cgl').textContent=up?'Over goal':'Under goal';$('chg').textContent=(up?'▲ ':'▼ ')+f(g);$('mc').textContent=(up?'▲ ':'▼ ')+f(g)+(up?' over goal':' under goal');
   const need=Math.ceil(-g/net(35.2)),room=Math.floor(g/mean);$('say').textContent=!Data.has(M)?'Not all bookings are in yet.':over?(bill?'From GetYourGuide’s '+mon+' invoice, €'+bill.eur.toLocaleString('en-US')+'.':Data.full?'All '+mon+' tours are done.':'Still reading your '+mon+' bookings.'):up?(room?'You can lose '+room+' average booking'+(room===1?'':'s')+' and still be over.':'One cancellation could take you under.'):'You need '+need+' more booking'+(need===1?'':'s')+' of 2 people.';
+  // Did GetYourGuide pay less than the bookings add up to?
+  const due=bill&&Data.full?Object.values(B).reduce((s,b)=>s+(inDec(b)?b.price*.7:0),0):0,owe=due-(bill?bill.eur:0);$('owe').hidden=!(owe>1);if(owe>1)$('owe').textContent='Your bookings add up to €'+due.toFixed(2)+', so €'+owe.toFixed(2)+' may be missing. Compare them on GetYourGuide.';
   $('mid').textContent=f(q(.5));$('lo').textContent=f(q(.1));$('hi').textContent=f(q(.9));
   // How much of the goal is reached. It keeps counting past 100%.
   const got=t/G;$('cgr').textContent='Goal reached';$('odds').textContent=Data.has(M)?(got<1?Math.min(99,Math.round(got*100)):Math.round(got*100))+'%':'Loading';
-  $('fsay').textContent=F.Q.length?'Most likely '+f(q(.5)-t)+(q(.5)>=t?' more':' less')+' by the end of '+mon+', from last-minute bookings minus cancellations.'+' Chance to reach your goal: '+(odds>=.99?'99%+':odds<.01?'under 1%':Math.round(odds*100)+'%')+'.':'This month is finished.';
+  $('fsay').textContent=F.Q.length?'Most likely '+f(q(.5)-t)+(q(.5)>=t?' more':' less')+' by the end of '+mon+(F.young?'. An early estimate, from what is booked so far compared with the days before.':', from last-minute bookings minus cancellations.')+' Chance to reach your goal: '+(odds>=.99?'99%+':odds<.01?'under 1%':Math.round(odds*100)+'%')+'.':'This month is finished.';
   const keep=chart&&chart.m===M?chart.h:0;chart={m:M,today:cur===M?+now.slice(8,10):over?N:1,P,past,Q:F.Q.map(x=>({d:x.d,lo:net(x.lo),mid:net(x.mid),hi:net(x.hi)})),G,extra};plot(keep);
   const T=JSON.stringify([M,set.rate,P.map(d=>r3(d.v))]);if(T!==tape){tape=T;const it=()=>P.flatMap((d,i)=>d.v?[el('span',{},i+' '+mo+' ',el('b',{},'▲ '+f(d.v)))]:[]);$('tape').replaceChildren(el('div',{},...it()),el('div',{'aria-hidden':'true'},...it()))}
   const K=Object.keys(slots).sort();

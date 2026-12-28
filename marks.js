@@ -16,4 +16,6 @@ const Marks=(()=>{
       D.forEach(d=>ls.set('marks-'+d,of(d)));seq=j.seq;ls.set('mseq',seq);ls.set('mq',q);fail=false;if(Object.keys(q).length)again=true}
     catch{fail=true}finally{busy=false}
     if(hit||fail!==was&&App.view==='check')App.draw();if(again){again=false;sync()}}
-  return{of,set,sync,costs,get ver(){return ver},get waiting(){return fail&&Object.keys(q).length>0},clear(){clearTimeout(timer);q={};seq=null;cache=null;for(const d in days)delete days[d]}}})();
+  // Everything sent? Used before signing out.
+  async function flush(){for(let i=0;i<40&&(busy||Object.keys(q).length);i++){if(!busy)await sync();else await new Promise(o=>setTimeout(o,250));if(fail)break}if(Object.keys(q).length)throw{code:'net'}}
+  return{of,set,sync,flush,costs,get ver(){return ver},get waiting(){return fail&&Object.keys(q).length>0},clear(){clearTimeout(timer);q={};seq=null;cache=null;for(const d in days)delete days[d]}}})();

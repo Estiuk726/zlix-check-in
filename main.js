@@ -16,7 +16,9 @@ const App={
   // Refresh: ask Gmail now, and say what came of it
   async refresh(){const b=$('go');if(b.dataset.s==='busy')return;b.dataset.s='busy';$('gt').textContent='Checking';Marks.sync();const[n]=await Promise.all([Store.sync(true),new Promise(o=>setTimeout(o,500))]);if(!Store.signedIn){b.dataset.s='';return}
     b.dataset.s=Store.err?'bad':'ok';$('gt').textContent=Store.err?(Store.err==='late'?'Gmail is busy':'No connection'):n?n+' new':'Up to date';clearTimeout(this.t);this.t=setTimeout(()=>{b.dataset.s='';$('gt').textContent='Refresh'},2200);update()},
-  leave(){Notes.off();Checkin.clear();Marks.clear();Store.leave()}};
+  // Sign out: first send what is still waiting, so no cost or check-in is lost
+  async leave(){await Marks.flush();await Store.leave();this.forget()},
+  forget(){Notes.off();Checkin.clear();Marks.clear();Store.forget()}};
 // The login page: a dial for the hour of the day, in the same dots as the rest of the site
 const Login=(()=>{let t=0;const N=49;
   function tick(){const c=clock(),h=+c.slice(11,13)+c.slice(14)/60;dots($('lt'),c.slice(11));$('ld').textContent=fmt(c.slice(0,10),{weekday:'long',day:'numeric',month:'long'})+', Budapest';$('lh').textContent=h<5||h>=18?'Good evening':h<12?'Good morning':'Good afternoon';
@@ -26,7 +28,8 @@ const Login=(()=>{let t=0;const N=49;
 const say=x=>{$('lsay').textContent=x;$('lsay').hidden=!x},go=(b,x)=>{$('lgo').disabled=b;$('lgo').textContent=x};
 const WHY={denied:'Google sign-in was cancelled.',wrong:'That is a different Google account. Use the one that gets your GetYourGuide emails.',box:'Tick the box that lets this site read your Gmail, then try again.',gmail:'The Gmail API is off in your Google project. Turn it on, then try again.',secret:'Google didn’t accept the client secret. Check the one saved in Supabase.',failed:'Sign-in didn’t finish. Please try again.',notready:'The server isn’t set up yet.'};
 $('lgo').onclick=()=>{go(true,'Opening Google');Store.login();setTimeout(()=>go(false,'Sign in with Google'),6e3)};
-addEventListener('signedout',()=>say('The connection to Gmail ended. Sign in to connect it again.'));
+// Signed out from another device: also remove everything saved here
+addEventListener('signedout',e=>{if(e.detail)App.forget();say(e.detail?'You were signed out. Sign in to open Zlix again.':'The connection to Gmail ended. Sign in to connect it again.')});
 document.querySelectorAll('[data-view-go]').forEach(b=>b.onclick=()=>App.show(b.dataset.viewGo));addEventListener('resize',()=>App.pill());
 $('go').onclick=()=>App.refresh();
 // Redraw only when something really changed
