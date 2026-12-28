@@ -88,7 +88,7 @@ async function logout(me: string) {
 const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const part = (p: any, t: string): string => p?.mimeType === t && p.body?.data ? td.decode(un64(p.body.data)) : (p?.parts || []).map((x: any) => part(x, t)).find(Boolean) || "";
 const ent = (s: string) => s.replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&rsquo;/g, "’").replace(/&amp;/g, "&");
-export const text = (h: string) => ent(h.replace(/<(style|head|script)[\s\S]*?<\/\1>/gi, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "\n")).replace(/[\s\u034f\ufeff]*\n[\s\u034f\ufeff]*/g, "\n");
+export const text = (h: string) => ent(h.replace(/<(style|head|script)[\s\S]*?<\/\1>/gi, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "\n")).replace(/[\u00a0\u2007\u2009\u202f]/g, " ").replace(/[\s\u034f\ufeff]*\n[\s\u034f\ufeff]*/g, "\n");
 export function describe(subject: string, from: string, t: string, plain: string) {
   const ref = (subject.match(/GYG[A-Z0-9]{6,}/) || t.match(/GYG[A-Z0-9]{6,}/) || [])[0] || null;
   const ds = [...t.matchAll(/([A-Z][a-z]+) (\d{1,2}), (\d{4})(?:, | at )(\d{1,2}):(\d\d) ([AP])M/g)].filter((m) => MON.includes(m[1])), d = /change/i.test(subject) ? ds[ds.length - 1] : ds[0];
