@@ -31,7 +31,7 @@ function draw(){
   const all=guests(),R=Data.day(day),wait=!all.length&&!Store.full,deps=[],t=local();
   for(const g of all){const k=g.time+'|'+g.tour,x=deps.find(y=>y.k===k);x?x.G.push(g):deps.push({k,time:g.time,t:tour(g.tour),G:[g]})}
   if(only&&!deps.some(x=>x.k===only))only='';
-  strip();$('cT').textContent=day===t?'Today':day===shift(t,1)?'Tomorrow':fmt(day,{weekday:'long'});$('cD').textContent=fmt(day,{weekday:'short',day:'numeric',month:'long'});$('dayIn').value=day;
+  strip();$('blB').hidden=!all.length;$('cT').textContent=day===t?'Today':day===shift(t,1)?'Tomorrow':fmt(day,{weekday:'long'});$('cD').textContent=fmt(day,{weekday:'short',day:'numeric',month:'long'});$('dayIn').value=day;
   // Tours of the day
   const idle=!wait?[...nowTours()].filter(n=>!deps.some(x=>x.t.short===n)):[];$('board').dataset.none=all.length?'':'1';
   $('offers').dataset.n=deps.length;$('offers').replaceChildren(...deps.map(x=>{const c=count(x.G),end=isDone({day,time:x.time}),got=x.G.reduce((s,g)=>s+(Data.B[g.ref]?net(Data.B[g.ref].price):0),0),done=c.n?Math.round(c.here/c.n*12):0,b=btn(()=>{only=only===x.k?'':x.k;draw()},{className:'offer','aria-pressed':only===x.k},
@@ -87,4 +87,6 @@ function card(g){const m=marks[g.ref]||{},a=m.here||0,ph=digits(g),isOpen=open.h
   return e}
 function go(d,ref){if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const moved=d!==day;day=d;only=show='';open.clear();if(ref){open.add(ref);read(ref)}draw();centre(moved);if(ref)jump(ref)}
 $('dayIn').onchange=()=>go($('dayIn').value);
-return{draw,centre,go,read,digits,wa,clear(){seen={};open.clear()},get day(){return day}}})();
+return{draw,centre,go,read,digits,wa,
+  // Who can be texted on this day: everyone except no-shows
+  people(){return guests().filter(g=>!(marks[g.ref]||{}).no)},clear(){seen={};open.clear()},get day(){return day}}})();

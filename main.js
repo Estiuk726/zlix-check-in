@@ -18,7 +18,7 @@ const App={
     b.dataset.s=Store.err?'bad':'ok';$('gt').textContent=Store.err?(Store.err==='late'?'Gmail is busy':'No connection'):n?n+' new':'Up to date';clearTimeout(this.t);this.t=setTimeout(()=>{b.dataset.s='';$('gt').textContent='Refresh'},2200);update()},
   // Sign out: first send what is still waiting, so no cost or check-in is lost
   async leave(){await Marks.flush();await Store.leave();this.forget()},
-  forget(){Notes.off();Checkin.clear();Marks.clear();Store.forget()}};
+  forget(){Notes.off();Blast.clear();Checkin.clear();Marks.clear();Store.forget()}};
 // The login page: a dial for the hour of the day, in the same dots as the rest of the site
 const Login=(()=>{let t=0;const N=49;
   function tick(){const c=clock(),h=+c.slice(11,13)+c.slice(14)/60;dots($('lt'),c.slice(11));$('ld').textContent=fmt(c.slice(0,10),{weekday:'long',day:'numeric',month:'long'})+', Budapest';$('lh').textContent=h<5||h>=18?'Good evening':h<12?'Good morning':'Good afternoon';

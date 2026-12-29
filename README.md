@@ -62,3 +62,7 @@ A guest without a ticket has two buttons: **Manages own** and **I buy it**. With
 ## The evening message
 
 At 22:00 in Budapest the server sends one notification about tomorrow: each tour with its guests and tickets. Nothing is sent when there are no tours.
+
+## Text everyone
+
+The speech bubble next to the date opens a box for one text to all guests of that day, or of one tour. It opens each guest's WhatsApp chat with the text ready; you press send. `[name]` becomes the guest's first name. The text stays on your device.

@@ -48,7 +48,7 @@ const Notes=(()=>{
     catch{hint='That didn’t work. Check your signal and try again.'}pushing='';draw()}
   async function test(){hint='Sending a test…';draw();try{const j=await Store.ask('test',{endpoint:sub?sub.endpoint:''});if(j.ok)hint='Sent. If nothing shows up in a few seconds, allow notifications for your browser in the phone’s settings.';else hint=await join()?'It had stopped working, so I connected it again and sent a new one.':hint}catch{hint='That didn’t work. Check your signal and try again.'}draw()}
   $('bell').onclick=()=>show();$('ntX').onclick=()=>box.close();box.onclick=e=>{if(e.target===box)box.close()};$('ntS').onclick=toggle;$('ntE').onclick=test;$('ntO').onclick=()=>{leaving=!leaving;hint=leaving?'Which device should sign out?':'';draw()};
-  $('ntT').onclick=async()=>{hint='Signing out…';draw();try{await App.leave();leaving=false;box.close()}catch{hint='No connection. Try again when you are online, so nothing is lost.'}draw()};
+  $('ntD').onclick=async()=>{hint='Signing out…';draw();try{await App.leave();leaving=false;box.close()}catch{hint='No connection. Try again when you are online, so nothing is lost.'}draw()};
   $('ntA').onclick=async()=>{hint='Signing out your other devices…';draw();try{const{out}=await Store.ask('others',{});leaving=false;hint=out?many(out,'other device')+' signed out.':'No other device is signed in.'}catch{hint='That didn’t work. Check your signal and try again.'}draw()};
   box.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>pick(b.dataset.nt));
   const at=h=>{const m=(h||'').match(/^#go=(\d{4}-\d\d-\d\d)\.(\w*)$/);if(m){if(App.view!=='check')App.show('check');Checkin.go(m[1],m[2]||undefined)}else if(h==='#bell')show()};
