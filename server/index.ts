@@ -170,23 +170,44 @@ async function notes() {
   return { connected: !!c?.on, checked: c?.checked_at || 0, seen: c?.seen_at || 0, notes: await sql`select id,kind,ref,day,title,body,at from zlix.notes where kind<>'other' order by at desc limit 60` };
 }
 
+const budapest = (t: number) => new Date(t).toLocaleString("sv-SE", { timeZone: "Europe/Budapest" }).slice(0, 16);
+// Every booking as it stands now, with its changes and your check-ins and ticket marks
+async function bookings() {
+  const ev = await Promise.all((await sql`select data from zlix.mail where k='ev'`).map(async (x) => JSON.parse(await open(x.data)))), by: any = {}, M: any = {};
+  for (const e of ev.sort((a, b) => a.at - b.at)) (by[e.ref] = by[e.ref] || []).push(e);
+  for (const x of await sql`select ref, f, data from zlix.marks where f in ('here', 'no', 'note', 'tix')`) try { (M[x.ref] = M[x.ref] || {})[x.f] = JSON.parse(await open(x.data, "zlix-marks:")); } catch { /* saved with an older secret */ }
+  return Object.keys(by).flatMap((ref) => {
+    const E = by[ref], b = E.find((e: any) => e.kind === "book"), t = b?.tour || ""; if (!b?.day || !b.n) return [];
+    const g = { ref, b, day: b.day, time: b.time, n: b.n, tr: b.transport || 0, price: b.price || 0, m: M[ref] || {}, off: E.some((e: any) => e.kind === "cancel"), tour: /christmas/i.test(t) ? "Christmas Markets" : /bike/i.test(t) ? "E-Bike Tour" : /parliament to buda|highlights/i.test(t) ? "Highlights Walk" : t.slice(0, 80) };
+    for (const e of E) if (e.kind === "change" && e.day) { g.day = e.day; g.time = e.time; if (e.n && e.n !== g.n) { g.tr = g.tr === g.n ? e.n : Math.min(g.tr, e.n); g.price = g.price / g.n * e.n; g.n = e.n; } }
+    return [g];
+  });
+}
+// At 22:00 in Budapest: one notification about tomorrow's tours. Nothing is sent when there are none.
+async function evening() {
+  const now = Date.now(), today = budapest(now); if (today.slice(11) < "22:00") return;
+  const day = today.slice(0, 10), [go] = await sql`update zlix.conf set plan_day=${day} where plan_day<>${day} and exists(select 1 from zlix.conn where listed) returning id`; if (!go) return;
+  try {
+    const next = new Date(Date.parse(day + "T12:00Z") + DAY).toISOString().slice(0, 10), T: any = {}, many = (n: number, w: string) => n + " " + w + (n === 1 ? "" : "s"); let all = 0;
+    for (const g of await bookings()) if (!g.off && g.day === next) {
+      const x = T[g.time + " " + g.tour] = T[g.time + " " + g.tour] || { n: 0, tix: 0 }, [k, n] = String(g.m.tix === true ? "given" : g.m.tix || "").split(":");
+      x.n += g.n; all += g.n; x.tix += k === "owe" ? +n || g.n : k === "given" ? 0 : g.tr;
+    }
+    const L = Object.keys(T).sort(); if (!L.length) return;
+    await sql`insert into zlix.notes(id, kind, day, title, body, at) values(${"plan-" + next}, 'plan', ${next}, ${"Tomorrow: " + many(L.length, "tour") + ", " + many(all, "guest")}, ${L.map((k) => k + ": " + many(T[k].n, "guest") + ", " + (T[k].tix ? many(T[k].tix, "ticket") : "no tickets")).join("\n")}, ${now}) on conflict do nothing`;
+    await push();
+  } catch (e) { console.error("evening", e); await sql`update zlix.conf set plan_day='' where plan_day=${day}`; }
+}
 // Once an hour: write every guest whose tour is done to a list that can be read in Supabase
 async function served() {
   const now = Date.now(), [go] = await sql`update zlix.conf set served_at=${now} where served_at < ${now - 36e5} and exists(select 1 from zlix.conn where listed) and not exists(select 1 from zlix.mail where k='todo') returning id`;
   if (!go) return;
   try {
-    const ev = await Promise.all((await sql`select data from zlix.mail where k='ev'`).map(async (x) => JSON.parse(await open(x.data)))), by: any = {}, M: any = {};
-    for (const e of ev.sort((a, b) => a.at - b.at)) (by[e.ref] = by[e.ref] || []).push(e);
-    for (const x of await sql`select ref, f, data from zlix.marks where f in ('here', 'no', 'note')`) try { (M[x.ref] = M[x.ref] || {})[x.f] = JSON.parse(await open(x.data, "zlix-marks:")); } catch { /* saved with an older secret */ }
-    // Budapest time three hours ago: a tour that started before that is done
-    const past = new Date(now - 108e5).toLocaleString("sv-SE", { timeZone: "Europe/Budapest" }).slice(0, 16), rows: any[] = [], off: string[] = [];
-    for (const ref in by) {
-      const E = by[ref], b = E.find((e: any) => e.kind === "book"); if (!b?.day || !b.n) continue;
-      const g = { day: b.day, time: b.time, n: b.n, tr: b.transport || 0, price: b.price || 0 };
-      for (const e of E) if (e.kind === "change" && e.day) { g.day = e.day; g.time = e.time; if (e.n && e.n !== g.n) { g.tr = g.tr === g.n ? e.n : Math.min(g.tr, e.n); g.price = g.price / g.n * e.n; g.n = e.n; } }
-      if (E.some((e: any) => e.kind === "cancel") || g.day + " " + g.time > past) { off.push(ref); continue; }
-      const m = M[ref] || {}, t = b.tour || "", cents = (x: number) => Math.round(x * 100) / 100;
-      rows.push({ tour_date: g.day, tour_time: g.time, tour: /christmas/i.test(t) ? "Christmas Markets" : /bike/i.test(t) ? "E-Bike Tour" : /parliament to buda|highlights/i.test(t) ? "Highlights Walk" : t.slice(0, 80), guest: b.name || "", phone: b.phone || null, language: b.tourLang || b.lang || null, guests: g.n, with_transport: g.tr, price_eur: cents(g.price), your_share_eur: cents(g.price * .7), checked_in: m.here ?? null, no_show: !!m.no, note: m.note || null, booking: ref });
+    // A tour that started more than three hours ago is done
+    const past = budapest(now - 108e5), rows: any[] = [], off: string[] = [], cents = (x: number) => Math.round(x * 100) / 100;
+    for (const g of await bookings()) {
+      if (g.off || g.day + " " + g.time > past) { off.push(g.ref); continue; }
+      rows.push({ tour_date: g.day, tour_time: g.time, tour: g.tour, guest: g.b.name || "", phone: g.b.phone || null, language: g.b.tourLang || g.b.lang || null, guests: g.n, with_transport: g.tr, price_eur: cents(g.price), your_share_eur: cents(g.price * .7), checked_in: g.m.here ?? null, no_show: !!g.m.no, note: g.m.note || null, booking: g.ref });
     }
     await sql.begin(async (t) => {
       if (off.length) await t`delete from zlix.served_guests where booking = any(${off}::text[])`;
@@ -239,7 +260,7 @@ export async function handle(q: Request): Promise<Response> {
       return send({ error: "unknown" }, 404);
     }
     if (q.method !== "POST") return send({ error: "unknown" }, 404);
-    if (at === "cron") { const [c] = await sql`select cron_key from zlix.conf`; if (await sha(q.headers.get("x-cron") || "") !== await sha(c.cron_key)) throw new Fail("session", 401); await check(40); await served(); return send({ ok: true }); }
+    if (at === "cron") { const [c] = await sql`select cron_key from zlix.conf`; if (await sha(q.headers.get("x-cron") || "") !== await sha(c.cron_key)) throw new Fail("session", 401); await check(40); await evening(); await served(); return send({ ok: true }); }
     const b = await q.json().catch(() => ({}));
     if (at === "session") return send(await session(b));
     const me = await who(q);

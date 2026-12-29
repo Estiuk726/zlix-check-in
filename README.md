@@ -58,3 +58,7 @@ Edit the `TOURS` list at the top of `core.js`.
 ## Tickets you buy for a guest
 
 A guest without a ticket has two buttons: **Manages own** and **I buy it**. With the second, the guest owes you 500 Ft per ticket until you press **Paid me back**. Once the tour is over, unpaid tickets are listed under **Owed to you** on the Check-in page. None of this changes earnings or costs.
+
+## The evening message
+
+At 22:00 in Budapest the server sends one notification about tomorrow: each tour with its guests and tickets. Nothing is sent when there are no tours.

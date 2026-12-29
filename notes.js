@@ -8,7 +8,7 @@ const Notes=(()=>{
   const keep=async(k,v)=>{try{const c=await caches.open('zlix');v==null?await c.delete('/'+k):await c.put('/'+k,new Response(v))}catch{}};
   // One line per guest, however often they wrote
   const talks=()=>{const by={};for(const m of Store.list('msg'))if(m.at>Date.now()-30*DAY&&m.ref){const t=by[m.ref]=by[m.ref]||{ref:m.ref,at:0,n:0,all:[]};t.all.push(m);if(m.at>t.at)Object.assign(t,{at:m.at,last:m})}return Object.values(by).sort((a,b)=>b.at-a.at)};
-  const items=t=>t==='msg'?talks():Store.notes.filter(x=>of(x)===t);
+  const items=t=>t==='msg'?talks():Store.notes.filter(x=>x.kind!=='plan'&&of(x)===t);
   const fresh=t=>items(t).filter(x=>x.at>Store.seen(t));
   // Open on what matters most: a guest waiting, then a problem to answer, then bookings, then the rest
   const first=()=>fresh('msg').length?'msg':fresh('gyg').some(x=>x.kind==='care'||x.kind==='alert')?'gyg':fresh('book').length?'book':fresh('gyg').length?'gyg':'msg';
