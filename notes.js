@@ -8,7 +8,9 @@ const Notes=(()=>{
   const keep=async(k,v)=>{try{const c=await caches.open('zlix');v==null?await c.delete('/'+k):await c.put('/'+k,new Response(v))}catch{}};
   // One line per guest, however often they wrote
   const talks=()=>{const by={};for(const m of Store.list('msg'))if(m.at>Date.now()-30*DAY&&m.ref){const t=by[m.ref]=by[m.ref]||{ref:m.ref,at:0,n:0,all:[]};t.all.push(m);if(m.at>t.at)Object.assign(t,{at:m.at,last:m})}return Object.values(by).sort((a,b)=>b.at-a.at)};
-  const items=t=>t==='msg'?talks():Store.notes.filter(x=>x.kind!=='plan'&&of(x)===t);
+  const key=x=>x.last?x.ref:x.id;
+  const items=t=>(t==='msg'?talks():Store.notes.filter(x=>x.kind!=='plan'&&of(x)===t)).filter(x=>!Done.is(key(x),x.at));
+  const tick=x=>btn(()=>Done.mark([[key(x),x.at]]),{className:'dk','aria-label':'Done'},ic('check'));
   const fresh=t=>items(t).filter(x=>x.at>Store.seen(t));
   // Open on what matters most: a guest waiting, then a problem to answer, then bookings, then the rest
   const first=()=>fresh('msg').length?'msg':fresh('gyg').some(x=>x.kind==='care'||x.kind==='alert')?'gyg':fresh('book').length?'book':fresh('gyg').length?'gyg':'msg';
@@ -18,17 +20,17 @@ const Notes=(()=>{
   const time=x=>el('small',{},hm(x.at));
   const draws={
     msg(t){const b=Data.B[t.ref],who=(b&&b.name)||t.last.who||'A guest',ph=b&&Checkin.digits(b),r=row(t,who.trim()[0].toUpperCase(),b?tour(b.t).deep:'#33383f',who,time(t),(t.last.urgent?'Urgent. ':'')+(b?b.t+', '+soon(b.day)+(b.day===local()?' at '+b.time:''):''),t.last.text);if(t.last.urgent)r.classList.add('hot');
-      return el('li',{className:'mt'},r,ph&&(b.day>=local())?Checkin.wa(ph,'Text'):null)},
+      return el('li',{className:'mt'},r,el('div',{className:'ma'},ph&&(b.day>=local())?Checkin.wa(ph,'Text'):null,btn(()=>Done.mark([[t.ref,t.at]]),{className:'soft','aria-label':'Done with the message from '+who},ic('check'),'Done')))},
     book(x){const b=Data.B[x.ref],[i,c]=LOOK[x.kind];const v=b?net(b.price):0;
       const w=x.kind==='cancel'?'Cancelled. ':x.kind==='change'?'Changed. ':'';
-      return el('li',{},row(x,i,c,b&&b.name||(w?w.slice(0,-2):'New booking'),v&&x.kind!=='change'?el('em',{className:x.kind==='cancel'?'down':'up'},(x.kind==='cancel'?'−':'+')+ft(v)):time(x),b?w+ppl(b.n)+', '+soon(b.day)+' at '+b.time:x.body,b?b.t:''))},
-    gyg(x){const[i,c]=LOOK[x.kind]||['help','var(--dim)'];return el('li',{},row(x,i,c,x.title,time(x),'',x.body))}};
-  const EMPTY={msg:['No messages','When a guest writes to you on GetYourGuide, it shows here.'],book:['No booking news','New, changed and cancelled bookings show here.'],gyg:['Nothing from GetYourGuide','Support, reviews, invoices and payments show here.']};
+      return el('li',{className:'dr'},row(x,i,c,b&&b.name||(w?w.slice(0,-2):'New booking'),v&&x.kind!=='change'?el('em',{className:x.kind==='cancel'?'down':'up'},(x.kind==='cancel'?'−':'+')+ft(v)):time(x),b?w+ppl(b.n)+', '+soon(b.day)+' at '+b.time:x.body,b?b.t:''),tick(x))},
+    gyg(x){const[i,c]=LOOK[x.kind]||['help','var(--dim)'];return el('li',{className:'dr'},row(x,i,c,x.title,time(x),'',x.body),tick(x))}};
+  const EMPTY={msg:['Nothing to answer','When a guest writes to you on GetYourGuide, it shows here.'],book:['No new booking news','New, changed and cancelled bookings show here.'],gyg:['Nothing new from GetYourGuide','Support, reviews, invoices and payments show here.']};
   function badge(){const n={};let sum=0;for(const t of['msg','book','gyg']){sum+=n[t]=fresh(t).length;const e=box.querySelector('[data-nt='+t+'] em');e.hidden=!n[t];e.textContent=n[t]}
     $('bn').hidden=!sum;$('bn').textContent=sum>99?'99+':sum;$('bell').setAttribute('aria-label','Notifications'+(sum?', '+sum+' new':''));document.title=(sum?'('+sum+') ':'')+'Zlix Tours'}
   function draw(){badge();if(!box.open)return;
     box.querySelectorAll('[data-nt]').forEach(b=>b.setAttribute('aria-selected',b.dataset.nt===tab));box.dataset.tab=tab;
-    const L=items(tab),out=[];let d='';for(const x of L.slice(0,50)){const n=dayName(x.at);if(n!==d)out.push(el('li',{className:'nd'},d=n));out.push(draws[tab](x))}
+    const L=items(tab),out=[];let d='';if(L.length>1)out.push(el('li',{className:'da'},btn(()=>Done.mark(L.map(x=>[key(x),x.at])),{},'Mark all done')));for(const x of L.slice(0,50)){const n=dayName(x.at);if(n!==d)out.push(el('li',{className:'nd'},d=n));out.push(draws[tab](x))}
     $('ntL').replaceChildren(...(out.length?out:[el('li',{className:'ne'},el('b',{},EMPTY[tab][0]),el('p',{},EMPTY[tab][1]))]));
     $('ntS').setAttribute('aria-checked',on);$('ntS').disabled=!!pushing;$('ntE').hidden=!on;$('ntH').textContent=hint;$('ntH').hidden=!hint;$('ntM').hidden=leaving;$('ntQ').hidden=!leaving;$('ntO').textContent=leaving?'Cancel':'Sign out'}
   function pick(t){tab=t;if(mark[t]==null)mark[t]=Store.seen(t);const L=items(t);if(L.length&&L[0].at>Store.seen(t))Store.see(t,L[0].at);draw();$('ntL').scrollTop=0}

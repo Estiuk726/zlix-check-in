@@ -66,3 +66,7 @@ At 22:00 in Budapest the server sends one notification about tomorrow: each tour
 ## Text everyone
 
 The speech bubble next to the date opens a box for one text to all guests of that day, or of one tour. It opens each guest's WhatsApp chat with the text ready; you press send. `[name]` becomes the guest's first name. The text stays on your device.
+
+## Done
+
+**Done** puts away a message or a notice on all your devices, with a few seconds to undo. If the guest writes again, it comes back. The messages stay under **Details** on the guest's card.

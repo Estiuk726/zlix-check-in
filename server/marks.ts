@@ -9,7 +9,7 @@ const sha = async (s: string) => b64(await crypto.subtle.digest("SHA-256", te.en
 const lock = async () => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", te.encode("zlix-marks:" + Deno.env.get("GOOGLE_CLIENT_SECRET")!.trim())), "AES-GCM", false, ["encrypt", "decrypt"]);
 const seal = async (s: string) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + "." + b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await lock(), te.encode(s))); };
 const open = async (s: string) => { const [iv, d] = s.split("."); return td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: un64(iv) }, await lock(), un64(d))); };
-const good = (p: any) => Array.isArray(p) && /^\d{4}-\d\d-\d\d$/.test(p[0]) && /^[A-Za-z0-9]{2,40}$/.test(p[1]) && ["here", "tix", "no", "note", "manual", "cost"].includes(p[2]) && +p[4] > 0 && JSON.stringify(p[3] ?? null).length < 4000;
+const good = (p: any) => Array.isArray(p) && /^\d{4}-\d\d-\d\d$/.test(p[0]) && /^[A-Za-z0-9]{2,40}$/.test(p[1]) && ["here", "tix", "no", "note", "manual", "cost", "done"].includes(p[2]) && +p[4] > 0 && JSON.stringify(p[3] ?? null).length < 4000;
 
 Deno.serve(async (q: Request) => {
   const head = { "Access-Control-Allow-Origin": SITE, "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Max-Age": "86400", "Cache-Control": "no-store", Vary: "Origin" };
