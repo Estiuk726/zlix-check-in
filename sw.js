@@ -3,6 +3,7 @@ const API='https://hfwpyegajbniuwraddly.supabase.co/functions/v1/zlix/notes';
 self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 // Files carry their version in the address, so a saved copy is always the right one. The page itself comes from the web, or from here if that takes over a second.
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);if(q.method!=='GET'||u.origin!==location.origin||q.cache==='no-store')return;
+  if(/guide\.html$/.test(u.pathname)&&q.mode==='navigate')return; // the guides' page is never saved in place of this one
   if(q.mode==='navigate')return e.respondWith((async()=>{const c=await caches.open('files'),web=fetch(q).then(r=>{if(r.ok)c.put('page',r.clone());return r}),old=await c.match('page');if(!old)return web;return Promise.race([web.catch(()=>old),new Promise(o=>setTimeout(()=>o(old),1e3))])})());
   if(u.search.startsWith('?v=')||/\.(woff2|png)$/.test(u.pathname))e.respondWith((async()=>{const c=await caches.open('files'),hit=await c.match(q);if(hit)return hit;const r=await fetch(q);if(r.ok){if(u.search)for(const k of await c.keys())if(new URL(k.url).pathname===u.pathname)c.delete(k);c.put(q,r.clone())}return r})())});
 self.addEventListener('push',e=>e.waitUntil((async()=>{

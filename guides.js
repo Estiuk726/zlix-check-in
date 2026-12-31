@@ -1,0 +1,26 @@
+// Guides: give each guide a password, and choose which days they may see on their own check-in page (guide.html).
+const Guides=(()=>{
+  const box=$('guides'),LINK=location.origin+location.pathname.replace(/[^/]*$/,'')+'guide.html';let L=null,slots={},day=local(),open='',made=null,busy=0,sure='';
+  const fail=x=>{$('guE').textContent=x||'';$('guE').hidden=!x};
+  // One change at a time, in the order you tapped. If one fails, the list goes back to what the server last said.
+  let line=Promise.resolve(),good=null;const ask=(path,body={})=>{const my=++busy;return line=line.then(async()=>{try{const j=await Store.ask(path,body,Store.key,CONFIG.guides);good={L:structuredClone(j.guides),slots:j.slots};if(my===busy){L=j.guides;slots=j.slots}fail('');draw();return j}catch(e){if(good)L=structuredClone(good.L);fail(e.code==='signin'?'':'That didn’t work. Check your connection and try again.');draw()}})};
+  const near=d=>{const t=local();return d===t?'Today':d===shift(t,1)?'Tomorrow':fmt(d,{weekday:'short',day:'numeric',month:'short'})};
+  const allow=(g,p)=>{const had=g.days.find(x=>x.day===day),now={day,slots:[],phones:false,...had,...p};g.days=g.days.filter(x=>x.day!==day);if(now.on!==false)g.days.push(now);g.days.sort((a,b)=>a.day.localeCompare(b.day));draw();return ask('allow',{id:g.id,day,on:now.on!==false,slots:now.slots,phones:now.phones})};
+  const sw=(on,label,f)=>el('button',{type:'button',className:'sw',role:'switch','aria-checked':String(on),'aria-label':label,onclick:f},el('i'));
+  const text=m=>'Hi '+m.name.split(' ')[0]+', this is your check-in page for our tours:\n'+LINK+'\n\nYour password: '+m.password;
+  function key(){if(!made)return[];const c=btn(async()=>{try{await navigator.clipboard.writeText(text(made));c.lastChild.textContent='Copied'}catch{c.lastChild.textContent='Couldn’t copy'}},{className:'bt'},ic('copy'),el('span',{},'Copy'));
+    return[el('div',{className:'guk'},el('p',{},'Password for '+made.name),el('b',{},made.password),el('p',{className:'dim'},'It is shown only now. Send it with the link.'),el('div',{className:'two'},el('a',{className:'bt wa',href:'https://wa.me/?text='+encodeURIComponent(text(made)),target:'_blank',rel:'noopener'},ic('chat'),'WhatsApp'),c),btn(()=>{made=null;draw()},{className:'dt2'},'Close'))]}
+  function row(g){const d=g.days.find(x=>x.day===day),S=slots[day]||[],isOpen=open===g.id,next=g.days.filter(x=>x.day!==day);
+    const what=!d?'Not allowed on this day':d.slots.length?d.slots.join(' and '):S.length>1?'Sees all '+S.length+' tours':'Sees this day';
+    const e=el('li',{className:d?'on':''},el('div',{className:'gur'},el('div',{},el('b',{},g.name),el('p',{},what)),sw(!!d,'Let '+g.name+' see '+near(day),()=>allow(g,{on:!d}))));
+    if(d){if(S.length>1)e.append(el('div',{className:'blg',role:'group','aria-label':'Which tours'},btn(()=>allow(g,{slots:[]}),{'aria-pressed':!d.slots.length},'All tours'),S.map(s=>btn(()=>{const L=d.slots.includes(s)?d.slots.filter(x=>x!==s):[...d.slots,s];allow(g,{slots:L.length===S.length?[]:L})},{'aria-pressed':d.slots.includes(s)},s))));
+      e.append(el('div',{className:'gur sm'},el('p',{},'Can call and text guests'),sw(d.phones,g.name+' can call and text guests',()=>allow(g,{phones:!d.phones}))))}
+    if(isOpen){e.append(el('p',{className:'dim'},next.length?'Also allowed: '+next.map(x=>near(x.day)).join(', '):'No other days.'),el('p',{className:'dim'},g.seen?'Last opened '+when(g.seen):'Not opened yet'),
+      el('div',{className:'more'},btn(async()=>{const j=await ask('renew',{id:g.id});if(j){made={name:g.name,password:j.password};draw();$('guK').scrollIntoView({block:'nearest'})}},{className:'bt'},'New password'),btn(()=>{if(sure!==g.id){sure=g.id;return draw()}sure='';if(made&&made.name===g.name)made=null;ask('remove',{id:g.id})},{className:'bt'+(sure===g.id?' bad':'')},sure===g.id?'Yes, remove '+g.name.split(' ')[0]:'Remove')))}
+    e.append(btn(()=>{open=isOpen?'':g.id;sure='';draw()},{className:'dt2','aria-expanded':isOpen},isOpen?'Less':'More'));return e}
+  function draw(){const S=slots[day]||[];$('guD').textContent=near(day);$('guS').textContent=S.length>1?S.length+' tours':S.length?S[0]:L?'No tours yet':'';$('guP').disabled=day<=local();$('guK').replaceChildren(...key());
+    $('guL').replaceChildren(...(!L?[el('li',{className:'dim'},'Loading')]:L.length?L.map(row):[el('li',{className:'dim'},'Add a guide below. They get a password for a page that only shows the check-in of the days you allow.')]))}
+  $('guB').onclick=()=>{day=Checkin.day<local()?local():Checkin.day;open=sure='';made=null;fail('');draw();box.showModal();box.focus();ask('guides')};
+  $('guP').onclick=()=>{day=shift(day,-1);draw()};$('guN').onclick=()=>{day=shift(day,1);draw()};$('guX').onclick=()=>box.close();box.onclick=e=>{if(e.target===box)box.close()};box.addEventListener('close',()=>{made=null});
+  $('guF').onsubmit=async e=>{e.preventDefault();const name=$('guI').value.replace(/\s+/g,' ').trim(),b=$('guF').querySelector('button');if(!name)return $('guI').focus();b.disabled=true;const j=await ask('add',{name});b.disabled=false;if(j){$('guI').value='';$('guI').blur();made={name,password:j.password};draw();box.querySelector('.blb').scrollTop=0}};
+  return{clear(){L=good=null;slots={};made=null;if(box.open)box.close()}}})();

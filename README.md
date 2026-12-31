@@ -74,3 +74,7 @@ The speech bubble next to the date opens a box for one text to all guests of tha
 ## Reviews
 
 The rating is the plain average of every review GetYourGuide has emailed. A review sent twice counts once. The target is changed with − and +, and the page shows how many 5-star reviews in a row reach it: (target × reviews − stars) ÷ (5 − target), rounded up. GetYourGuide's own number can differ a little.
+
+## Guides
+
+The person button next to the date opens **Guides**. Add a guide by name to get a password, which is shown once, and send it with the link. Then choose the day and switch the guide on: for all tours or one of them, with or without the guests' phone numbers. A guide opens `guide.html`, types the password, and can only check in guests, mark no-shows and hand over tickets for the days you switched on. Access ends when that day ends, or at once when you switch it off, make a new password or remove the guide. Guides never see prices, messages or notes. Their check-ins show in your app within seconds. `server/guide.ts` decides all of this on the server; `guides.js` is your side and `guide.js` theirs.
