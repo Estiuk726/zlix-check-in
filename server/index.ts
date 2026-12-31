@@ -104,7 +104,7 @@ export function describe(subject: string, from: string, t: string, plain: string
   if (/cancel/i.test(subject)) return { kind: "cancel", ref, day, title: "Cancelled: " + (name || ref), body: body(when, tour) };
   if (/detail change/i.test(subject)) return { kind: "change", ref, day, title: "Booking changed", body: body("Now " + when, n ? ppl : "", tour) };
   if (/^booking -|new booking/i.test(subject)) return { kind: "booking", ref, day, title: "New booking: " + ppl, body: body(when, tour) + bus + (name ? ". " + name : "") };
-  if (/new review/i.test(subject)) return { kind: "review", ref: null, day: null, title: "New review", body: (t.match(/new review for your product\s*([\s\S]*?)Reply to review/i)?.[1] || "").replace(/\s+/g, " ").replace(/^.*?Buda Castle\.?\s*|^.*?Walking Tour\.?\s*/, "").trim().slice(0, 240) || "Open GetYourGuide to read it." };
+  if (/new review/i.test(subject)) return { kind: "review", ref: null, day: null, title: "New review", body: (t.match(/new review for your product\s*([\s\S]*?)Reply to review/i)?.[1] || "").replace(/\s+/g, " ").replace(/^.*?Buda Castle( within 2 Hours)?|^.*?Walking Tour/, "").replace(/^[\s.]+/, "").trim().slice(0, 240) || "No comment written." };
   if (/invoice is ready|payment is confirmed/i.test(subject)) return { kind: "money", ref: null, day: null, title: /invoice/i.test(subject) ? "Your invoice is ready" : "Payment on its way", body: (t.match(/([\d.,]+)\s*EUR/) || [])[1] ? "€" + t.match(/([\d.,]+)\s*EUR/)![1] : "" };
   if (/payment details/i.test(subject)) return { kind: "alert", ref: null, day: null, title: "Your payout details changed", body: "If this wasn’t you, open GetYourGuide now." };
   return null;
@@ -116,12 +116,19 @@ export function lines(h: string) {
   return [...doc.querySelectorAll("tr")].filter((r: any) => !r.querySelector("table")).map((r: any) => "| | " + row(r).map((c: any) => txt(c).trim()).filter(Boolean).join(" | ") + " |").join("\n\n") +
     [...doc.querySelectorAll("a")].filter((a: any) => /^https:\/\//.test(a.getAttribute("href") || "") && /^\s*Open booking\s*$/.test(a.textContent)).slice(0, 1).map((a: any) => "\n\n[Open booking](" + a.getAttribute("href").replace(/[()\s]/g, encodeURIComponent) + ")").join("");
 }
-// One email becomes one small record: a booking event, a guest message, an invoice or a payment
+// A review: its number, stars (the label of the picture), tour and text
+export function review(sub: string, h: string, at: number) {
+  const p = text(h).split(/new review for your product\s*/i)[1]?.split(/\n\s*Reply to review/i)[0]?.trim(), n = +((h.match(/alt="([1-5]) stars?"/i) || [])[1] || 0);
+  if (!p || !n) return null; const i = (p + "\n").indexOf("\n");
+  return { rid: (sub.match(/\((\d+)\)\s*$/) || [])[1] || String(at), n, tour: p.slice(0, i).trim(), text: p.slice(i).replace(/^[\s.]+/, "").trim().slice(0, 3000), at };
+}
+// One email becomes one small record: a booking event, a guest message, a review, an invoice or a payment
 export function digest(m: any): { k: string; e?: any; note: any } {
   const hd = (k: string) => (m.payload?.headers || []).find((x: any) => x.name.toLowerCase() === k)?.value || "", sub = hd("subject"), from = hd("from"), at = +m.internalDate, h = part(m.payload, "text/html"), pl = part(m.payload, "text/plain"), sn = ent(m.snippet || "");
   const note = describe(sub, from, text(h), pl || sn), eur = +((sn.match(/Amount\s+([\d.,]+)\s*EUR/) || [])[1] || "").replace(/,/g, "");
   if (/message@reply\.getyourguide/i.test(from)) return { k: "msg", e: { ref: note?.ref, text: (pl || sn).trim().slice(0, 900), at, who: from.replace(/<.*/, "").replace(/"/g, "").replace(/ via GetYourGuide/i, "").trim(), urgent: /^urgent/i.test(sub) }, note };
   if (!/notification\.getyourguide/i.test(from)) return { k: "no", note };
+  if (/new review/i.test(sub)) { const e = review(sub, h, at); if (e && note) note.title = "New " + e.n + "-star review"; return e ? { k: "rev", e, note } : { k: "no", note }; }
   if (/payment is confirmed/i.test(sub) && eur) return { k: "paid", e: { at, eur }, note };
   if (/invoice is ready/i.test(sub) && eur) {
     const i = GYG.MON.indexOf((sn.match(/Period\s+\d+\s+([A-Z][a-z]+)/) || [])[1]), d = new Date(at);
@@ -142,6 +149,10 @@ async function check(most: number) {
     const now = Date.now(), since = c.listed && c.checked_at ? "after:" + Math.floor(c.checked_at / 1e3 - 7200) : "newer_than:2d";
     const [recent, a, b] = await Promise.all([ids("from:getyourguide.com -from:mkt.getyourguide.com " + since, 100), c.listed ? [] : ids(ALL, 500), c.listed ? [] : ids("from:message@reply.getyourguide.com newer_than:45d", 500)]);
     await add(recent, false); if (!c.listed) { await add([...a, ...b], true); await sql`update zlix.conn set listed=true where id=1`; }
+    if (!c.reviews) { // once: also read the reviews from before this was built
+      const L = await ids(NOTIFY + 'subject:"new review"', 500); await add(L, true);
+      await sql`update zlix.mail set k='todo', old=true where k='no' and id = any(${L}::text[])`; await sql`update zlix.conn set reviews=true where id=1`;
+    }
     const todo = [...await sql`(select id, old from zlix.mail where k='todo' and not old order by id limit 60) union all (select id, old from zlix.mail where k='todo' and old order by id desc limit ${most})`] as any[];
     const done: any[] = [], news: any[] = []; let i = 0, bad: any = null;
     await Promise.all(Array(8).fill(0).map(async () => { while (i < todo.length && !bad) { const x = todo[i++]; try {

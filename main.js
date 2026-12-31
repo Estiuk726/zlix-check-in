@@ -1,5 +1,5 @@
 // Switching pages, refreshing and staying up to date.
-const ORDER=['check','month','costs','all'];
+const ORDER=['check','month','costs','all','rev'];
 const App={
   view:'check',
   put(v){this.view=v;document.body.dataset.view=v;document.querySelectorAll('[data-view-go]').forEach(b=>b.dataset.viewGo===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));this.pill();scrollTo(0,0);if(this.drawn[v]!==this.key())this.draw();if(v==='check')Checkin.centre();if(v==='month')Monthly.centre();setTimeout(()=>{try{history.replaceState(null,'','#'+v)}catch{}})},
@@ -8,7 +8,7 @@ const App={
   // A page is only drawn again if something it shows has changed
   drawn:{},key(){return[Store.ver,Store.full,Store.left,Store.err,Marks.ver,finished(),clock().slice(0,13),Monthly.month,innerWidth,JSON.stringify(set)].join('|')},
   show(v){if(v===this.view)return scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});this.put(v)},
-  draw(){this.drawn[this.view]=this.key();if(this.view==='check')Checkin.draw();if(this.view==='month')Monthly.draw();if(this.view==='costs'){Monthly.draw();Costs.draw()}if(this.view==='all')AllTime.draw()},
+  draw(){this.drawn[this.view]=this.key();if(this.view==='check')Checkin.draw();if(this.view==='month')Monthly.draw();if(this.view==='costs'){Monthly.draw();Costs.draw()}if(this.view==='all')AllTime.draw();if(this.view==='rev')Reviews.draw()},
   money(){this.draw()},
   status(){const lock=!Store.signedIn;document.body.toggleAttribute('data-locked',lock);$('login').hidden=!lock;Login.run(lock);if(lock)return;
     const old=Date.now()-Store.at>3e5,p=Store.total?(Store.total-Store.left)/Store.total:0;$('when').textContent=!Store.at?'Connecting':(old?'Last checked ':'Live, ')+hm(Store.at);$('when').dataset.s=old||Store.err==='net'?'old':'live';

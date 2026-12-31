@@ -70,3 +70,7 @@ The speech bubble next to the date opens a box for one text to all guests of tha
 ## Done
 
 **Done** puts away a message or a notice on all your devices, with a few seconds to undo. If the guest writes again, it comes back. The messages stay under **Details** on the guest's card.
+
+## Reviews
+
+The rating is the plain average of every review GetYourGuide has emailed. A review sent twice counts once. The target is changed with − and +, and the page shows how many 5-star reviews in a row reach it: (target × reviews − stars) ÷ (5 − target), rounded up. GetYourGuide's own number can differ a little.
