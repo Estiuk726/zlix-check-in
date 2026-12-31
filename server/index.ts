@@ -224,6 +224,9 @@ async function served() {
       if (off.length) await t`delete from zlix.served_guests where booking = any(${off}::text[])`;
       for (let i = 0; i < rows.length; i += 500) await t`insert into zlix.served_guests ${t(rows.slice(i, i + 500))} on conflict(booking) do update set tour_date=excluded.tour_date, tour_time=excluded.tour_time, tour=excluded.tour, guest=excluded.guest, phone=excluded.phone, language=excluded.language, guests=excluded.guests, with_transport=excluded.with_transport, price_eur=excluded.price_eur, your_share_eur=excluded.your_share_eur, checked_in=coalesce(excluded.checked_in, zlix.served_guests.checked_in), no_show=excluded.no_show, note=excluded.note`;
     });
+    // For checking the reviews page: only how many reviews have 5, 4, 3, 2 and 1 stars
+    const R = new Map(); for (const x of await sql`select data from zlix.mail where k='rev' order by seq desc`) { const r = JSON.parse(await open(x.data)), o = R.get(r.rid); if (!o || o.at < r.at) R.set(r.rid, r); }
+    console.log("stars", [5, 4, 3, 2, 1].map((n) => [...R.values()].filter((r) => r.n === n).length).join(" "));
   } catch (e) { console.error("served", e); }
 }
 
